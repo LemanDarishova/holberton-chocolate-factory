@@ -92,7 +92,7 @@ Təhvil: əvvəlki növbənin rəisi təhvili qrafikə görə **növbəti briqad
 - **Briqadalar:** 3 briqadada hər biri həftədə 7 növbə × 8 saat = **56 saat** işləyir, bu normadan çoxdur. 168 ÷ 40 = 4,2 → **5 briqada** lazımdır.
 - **Gündüz heyəti:** zavod həftədə 7 gün işlədiyi üçün gündüz vəzifəsi də hər gün 07:00–15:00 örtülməlidir. Bir nəfər hər gün işləsə, həftədə 7 × 8 = 56 saat edir. 56 ÷ 40 = 1,4 → hər gündüz vəzifəsinə (anbardar, laborant, sistem administratoru) **ən azı 2 nəfər** lazımdır, onlar növbə ilə işləyir.
 - Təklif olunan gündüz qrafiki: hər vəzifədə 2 nəfər “2 gün işləyir, 2 gün istirahət” sxemi ilə növbələşir (biri işləyəndə o biri istirahətdədir), hər nəfərə orta 28 saat düşür. Hər iki hesab C3-də ətraflı yazılacaq; gündüz vəzifələrinin kadr hesabını T2 C3-də daxil edir.
-- **Baş mühəndis:** 1 nəfər, bazar ertəsindən cüməyədək 07:00–15:00, 5 × 8 = **40 saat** (norma aşılmır). Həftəsonu (şənbə, bazar) onu əvəz edən yoxdur: idarə paneli və xəbərdarlıqlara Növbə 1-in rəisi baxır, ciddi halda baş mühəndisə zəng edilir.
+- **Baş mühəndis:** 1 nəfər, bazar ertəsindən cüməyədək 07:00–15:00, 5 × 8 = **40 saat** (norma aşılmır). Həftəsonu (şənbə, bazar) ayrıca əvəzedici yoxdur: idarə paneli və xəbərdarlıqlara Növbə 1-in rəisi baxır, ciddi halda baş mühəndisə zəng edilir.
 
 **Qərar (qrup təsdiqləyib): 5 briqada (A–E).** Hər briqada orta hesabla 168 ÷ 5 = 33,6 saat işləyir, bu 40 saatlıq normadan azdır və qalan vaxt istirahət, məzuniyyət və əvəzetmə üçün ehtiyat qalır. Təhvil zənciri “A → B → C” əvəzinə “qrafikə görə növbəti briqada” olur, istifadəçi filtri A–E qurulur. Dövriyyə qrafiki yuxarıda göstərilib, C3-də hesabla əsaslandırılacaq. Alternativ (3 briqada və 56 saat) normanı pozduğu üçün rədd edildi.
 
@@ -102,8 +102,8 @@ Təhvil: əvvəlki növbənin rəisi təhvili qrafikə görə **növbəti briqad
 
 | Zona | Hansı postla işləyir | Əsas |
 |---|---|---|
-| Z01 (qəbul və təmizləmə) | təmizləmə postu | B1 paxlanın təmizlənməsini Z01-ə qoysa, orada onsuz da operator lazım olacaq |
-| Z10 (resept komponentlərinin dozalanması) | dozalama postu | süd tozu allergendir, hər növbədə ona cavabdeh adam olmalıdır |
+| Z01 (xammal qəbulu və kakao paxlası anbarı) | qəbul və təmizləmə postu | B1 paxlanın təmizlənməsini Z01-ə qoysa, orada onsuz da operator lazım olacaq |
+| Z10 (şəkər, süd tozu və kakao yağı anbarı) | komponentləri Z10-dan götürüb dozalayan post | süd tozu allergendir, hər növbədə ona cavabdeh adam olmalıdır |
 | Z09 və Z11 (hazır məhsul anbarı, qablaşdırma materialı) | qablaşdırma postu | qablaşdırma materialını Z11-dən o götürür, hazır məhsulu Z09-a o aparır |
 
 **Başqa variantlar niyə qəbul olunmadı:**
@@ -120,3 +120,5 @@ Təhvil: əvvəlki növbənin rəisi təhvili qrafikə görə **növbəti briqad
 - *Laborant hər gün var:* yuxarıdakı hesaba görə laborant həftədə 7 gün, 07:00–15:00 işləyir, ona görə hər gün keçid üçün vaxt olur.
 - *Planlamaya mane olmur:* məsələn, südlü və ağ şokolad axşam və gecə istehsal olunur, tünd şokoladın qayıdışı isə növbəti səhər, Növbə 1-də olur. Eskizdəki nümunə (allergen təmizləməsi 12:00–12:40, A briqadası) buna uyğundur.
 - *Gecə qaydası:* gecə məhsul dəyişmir. Təcili hal olsa da, xətt eyni məhsulla davam edir və ya səhəri gözləyir.
+
+**Növbəti addımlar:** T2 `09_selahiyyet.csv`-də laborantın `is_jurnali` icazəsini Y edir: laborant təsdiqi iş jurnalında qeyd kimi yazır. T1 `07_ceklist.csv`-də allergen bəndini “Allergen təmizləməsini laborant təsdiqləyib” kimi yazır.
