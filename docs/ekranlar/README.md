@@ -114,8 +114,8 @@ Hər rol yalnız öz bloklarını görür. Eskizdə 2 variant var: OPER (demo 1�
 - **Məlumat:** `handovers` (+ `son_mehsul`), `handover_production`, `handover_stops`, `faults`, `work_logs`, `shift_checks`.
 
 ### EK05 · Nasazlıqlar
-- **Kim:** OPER və LABORANT öz bildirdiklərini və postlarındakı nasazlıqları; texniklər öz işlərini və onlara ötürülənləri; NOV_REIS və BAS_MUH hamısını görür.
-- **Sekmələr:** texniklər üçün Mənim işlərim · Mənə ötürülən · Hamısı; OPER və LABORANT üçün Bildirdiklərim · Postumda.
+- **Kim:** OPER öz bildirdiklərini və postundakı nasazlıqları; LABORANT yalnız öz bildirdiklərini (postu yoxdur, gündüz heyətidir); texniklər öz işlərini və onlara ötürülənləri; NOV_REIS və BAS_MUH hamısını görür.
+- **Sekmələr:** texniklər üçün Mənim işlərim · Mənə ötürülən · Hamısı; OPER üçün Bildirdiklərim · Postumda; LABORANT üçün Bildirdiklərim.
 - **Filtrlər:** status, zona, kimə (elektrik / avtomatika / mexanik), kritiklik, tarix, növbə (cari və ya əvvəlki); tag ilə axtarış.
 - **Sütunlar:** №, qurğu, komponent, növ, kimə, status, dayanma, açılıb, texnik.
 - **Sıra:** əvvəl dayanma olanlar, sonra kritiklik (A → C), sonra açılma vaxtı.
@@ -131,7 +131,7 @@ Hər rol yalnız öz bloklarını görür. Eskizdə 2 variant var: OPER (demo 1�
 - Başlıqda: №, status, kritiklik, dayanma sayğacı.
 - Status xətti: Açıq → Qəbul edildi → İcrada → Bağlandı; hər addımda kim və nə vaxt.
 - Düymələr statusa və rola görə dəyişir: **Qəbul et** (həmin ixtisasın texniki) · **İşə başla** · **+ Ehtiyat hissə götür** (→ EK08 məxaric, nasazlığa bağlı) · **Bağla** · **Başqasına ötür** (NOV_REIS).
-- Bağlama forması: səbəb\*, görülən iş\*, dayanma müddəti (dəq)\*. Müddət açılma vaxtından avtomatik hesablanır, düzəltmək olar.
+- Bağlama forması: səbəb\*, görülən iş\*, dayanma müddəti (dəq). Xətt dayanıbsa (EK06-A-da “hə”), müddət məcburidir: açılma vaxtından avtomatik hesablanır, düzəltmək olar. Dayanmayıbsa müddət 0-dır, yoxsa EK11-dəki “bu gün dayanma” xətti saxlamayan nasazlıqları da sayar.
 - İşlədilən ehtiyat hissələr və AI paneli burada da görünür.
 - **Məlumat:** `faults`, `fault_types`, `components`, `stock_moves`.
 
@@ -150,7 +150,7 @@ Hər rol yalnız öz bloklarını görür. Eskizdə 2 variant var: OPER (demo 1�
 - **İki kod:** komponent kodu (`Z05-KON-01-GB01`) zavodda yeri göstərir, nasazlıq ona açılır; ehtiyat hissə kodu (`SP-RUL-0003`) anbardakı malı göstərir, məxaric ona yazılır. Ətraflı: qərar 3.
 - **Mədaxil:** hissə, miqdar, sənəd və ya təchizatçı qeydi.
 - **Düzəliş:** sistemdəki say, faktiki say, fərq, səbəb\*.
-- **Tarixçə:** vaxt, hissə, növ, miqdar (+/−), nasazlıq №, istifadəçi, qeyd.
+- **Tarixçə:** vaxt, hissə, növ, miqdar (+/−), nasazlıq № və onun komponenti, istifadəçi, qeyd. Komponent anbardarın səhər yoxlaması üçündür: hissənin nə üçün götürüldüyü kartı açmadan görünür. Anbardar üçün nasazlıq nömrəsi adi mətndir, çünki onun nasazlıq modulu yoxdur (C2, bölmə 8, bənd 4).
 - **Məlumat:** `stock_moves`, `spare_parts`, `components`, `faults`.
 
 ### EK09 · Struktur
@@ -192,9 +192,9 @@ Hər rol yalnız öz bloklarını görür. Eskizdə 2 variant var: OPER (demo 1�
 - İlk istifadəçilər `13_istifadeciler.csv`-dən seed ilə gəlir (D2); EK13 sonrakı dəyişikliklər üçündür.
 - T4 `users` cədvəlinə `active` sahəsi əlavə edir: 1 — aktiv, 0 — deaktiv.
 
-## 4. Rol × ekran (C2 üçün təklif)
+## 4. Rol × ekran (C2 ilə tutuşdurulub)
 
-`-` görmür · `O` oxuyur · `Y` yazır · `T` təsdiqləyir. EK01 və EK02 hamı üçündür. Son qərar T2-nindir: `09_selahiyyet.csv`-də bu cədvəl modullar üzrə yazılır.
+`-` görmür · `O` oxuyur · `Y` yazır · `T` təsdiqləyir. EK01 və EK02 hamı üçündür. T2 bunu C2-də modullar üzrə yazıb (`09_selahiyyet.csv`, 02.12): cədvəllə və C7-dəki menyularla uyğundur, yalnız LABORANT iş jurnalında `T`-dir.
 
 | Ekran | OPER | NOV_REIS | Texniklər | ANBARDAR | LABORANT | BAS_MUH | ADMIN |
 |---|---|---|---|---|---|---|---|
@@ -207,7 +207,7 @@ Hər rol yalnız öz bloklarını görür. Eskizdə 2 variant var: OPER (demo 1�
 | EK09 Struktur | O | O | O | O | O | O | O |
 | EK10 Zavod planı | O | O | O | O | O | O | O |
 | EK11 İdarə paneli | - | O | - | - | - | O | - |
-| EK12 İş jurnalı | Y | O | Y | - | Y (allergen təsdiqi) | O | - |
+| EK12 İş jurnalı | Y | O | Y | - | T (allergen təsdiqi) | O | - |
 | EK13 İstifadəçilər | - | - | - | - | - | O | Y |
 
 ## 5. Demo ssenarisi ekranlar üzrə
