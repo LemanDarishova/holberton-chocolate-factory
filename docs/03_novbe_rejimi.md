@@ -96,14 +96,15 @@ Təhvil: əvvəlki növbənin rəisi təhvili qrafikə görə **növbəti briqad
 
 **Qərar (qrup təsdiqləyib): 5 briqada (A–E).** Hər briqada orta hesabla 168 ÷ 5 = 33,6 saat işləyir, bu 40 saatlıq normadan azdır və qalan vaxt istirahət, məzuniyyət və əvəzetmə üçün ehtiyat qalır. Təhvil zənciri “A → B → C” əvəzinə “qrafikə görə növbəti briqada” olur, istifadəçi filtri A–E qurulur. Dövriyyə qrafiki yuxarıda göstərilib, C3-də hesabla əsaslandırılacaq. Alternativ (3 briqada və 56 saat) normanı pozduğu üçün rədd edildi.
 
-## Qərar: anbar və qəbul postları (Z01, Z09, Z10, Z11)
+## Qərar: anbar və qəbul postları (Z01, Z09, Z10, Z11, Z20)
 
 **Qrup qərarı:** bu zonalarda operatorlar işləyir. Yeni vəzifə açılmır, postlar silinmir; zonalar yaxınlıqdakı istehsal postlarına bağlanır. Bir post bir neçə zonanı əhatə edə bilər (`06_postlar.csv`-dəki zonalar sütunu bunun üçündür).
 
 | Zona | Hansı postla işləyir | Əsas |
 |---|---|---|
-| Z01 (xammal qəbulu və kakao paxlası anbarı) | qəbul və təmizləmə postu | B1 paxlanın təmizlənməsini Z01-ə qoysa, orada onsuz da operator lazım olacaq |
-| Z10 (şəkər, süd tozu və kakao yağı anbarı) | komponentləri Z10-dan götürüb dozalayan post | süd tozu allergendir, hər növbədə ona cavabdeh adam olmalıdır |
+| Z01 (xammal qəbulu və kakao paxlası anbarı) | qəbul və təmizləmə postu | paxlanı bu postun operatoru qəbul edir; təmizləmə B1-də yanındakı Z02-dədir |
+| Z10 (şəkər və kakao yağı anbarı) | komponentləri dozalayan post | resept komponentlərini dozalayan operator özü götürür |
+| Z20 (süd tozu anbarı; B1-də Z10-dan ayrılıb) | komponentləri dozalayan post | süd tozu allergendir, hər növbədə ona cavabdeh adam olmalıdır |
 | Z09 və Z11 (hazır məhsul anbarı, qablaşdırma materialı) | qablaşdırma postu | qablaşdırma materialını Z11-dən o götürür, hazır məhsulu Z09-a o aparır |
 
 **Başqa variantlar niyə qəbul olunmadı:**
