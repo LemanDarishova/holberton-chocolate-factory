@@ -52,7 +52,7 @@ flask run
 
 Brauzerdə açın: [http://127.0.0.1:5000](http://127.0.0.1:5000)
 
-Gözlənilən nəticə: **Şirə zavodu platforması** səhifəsi açılır.
+Gözlənilən nəticə: **Şokolad zavodu platforması** səhifəsi açılır.
 
 `flask run` işləməsə, tətbiqi əl ilə göstərin:
 
