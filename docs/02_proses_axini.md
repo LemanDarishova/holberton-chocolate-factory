@@ -1,119 +1,94 @@
 # B1 / T1 — Zavod strukturu: zonalar və proses axını
 
-Mənbələr: A1 (qrupun ilkin qərarları), B2 (növbə rejimi və postlar), B5 (ekran qərarları). Qərarların səbəbləri və A1 ilə sahə müqayisəsi `00_razilasma.md`-dədir.
+> **İşçi versiya, mənbə faylları ilə yekun tutuşdurma tələb olunur.** Mövcud əlavələrdən B5 · T5 ekran eskizi (EK10) oxunub. Eskiz özü adların və rəqəmlərin nümunə olduğunu deyir; A1, D3, T2, T3 və mövcud 00_razilasma.md təqdim edilmədiyi üçün onların yerinə istifadə edilə bilməz.
 
-## Əsas qərarlar
+## A1 qərarları və işçi fərziyyələr
 
-- **Mərhələlər:** A1-in doqquz mərhələsi aşağıdakı cədvəldə zonalara bağlanıb. Qəlibləmə və soyutma bir zonadadır (Z07), amma ayrı mərhələlərdir.
-- **Kakao yağı:** hazır alınır, presləmə yoxdur (A1 №2).
-- **Məhsullar:** tünd, südlü və ağ şokolad. Ağ şokolad nibs və kakao kütləsindən keçmir: Z10-dan şəkər, kakao yağı və emulqator, Z20-dən süd tozu birbaşa Z04-ə gəlir (A1 №3).
-- **Süd allergeni:**
-  - Süd tozu ayrıca Z20-də saxlanır, Z10-dan fiziki ayrılıb.
-  - Onun açıq dozalandığı Z04 və Z05 `süd` kimi işarələnib.
-  - Z06-dan sonra məhsulun süd statusu partiya və etiketlə izlənir.
-  - Allergen keçidi yalnız gündüz olur, təmizləməni laborant təsdiqləyir (B2).
-- **İş rejimi:** 24/7, 3 növbə × 8 saat (07:00–15:00, 15:00–23:00, 23:00–07:00), 5 briqada A–E (B2).
-- **Güc (təklif):**
-  - A1 №8: gündə 500 kq bir 8 saatlıq növbədə, yəni 62,5 kq/saat. 24/7 rejimdə eyni sürətlə gündə **1500 kq** olur.
-  - Bu, əvvəlki 250 kq/saat fərziyyəsini əvəz edir.
-  - Qrup təsdiqləməlidir; sonra T3 qurğu sayını, T2 kadr sayını buna görə yoxlayır.
-- **Sahələr:** zonalar 937 m² + keçidlər 100 m² (A1) = **1037 m²** (A1: təxminən 1040 m²).
-- **Anbar zonaları:** ayrıca anbar işçisi yoxdur, zonalar yaxın istehsal postuna bağlanır (B2). Bağlantı `06_postlar.csv`-dədir:
-  - Z01 → qəbul və təmizləmə postu;
-  - Z10 və Z20 → dozalayan post (Z04);
-  - Z09 və Z11 → qablaşdırma postu.
+- **Mərhələ ardıcıllığı:** A1-in paxlanın təmizlənməsi/qovurma ilə başlayan doqquz mərhələsi aşağıdakı cədvəldə zonalara bağlanıb. Z07-də qəlibləmə və soyutma birləşdirilib (tapşırıq tələbi).
+- **Kakao yağı:** hazır kakao yağı istifadə edilir, ayrıca presləmə mərhələsi yoxdur (A1 №4 qərarı, istifadəçinin təqdim etdiyi rəy).
+- **Məhsullar:** tünd, südlü və ağ şokolad; ağ şokolad nibs/kakao kütləsini keçmədən Z20-dən süd tozu və Z10-dan şəkər/kakao yağı ilə Z04/Z05-ə daxil olur (A1 fərziyyəsi).
+- **Süd allergeni:** ayrıca saxlanma zonası Z20 yaradılıb və Z10-dan fiziki ayrılıb; allergen tozu dozalanan Z04/Z05 də `süd` kimi işarələnib. Z06-dan sonrakı məhsulun süd allergeni statusu partiya/etiket izlənməsində qalmalıdır. Növbə ardıcıllığı və keçidlərdə məcburi təmizləmə tətbiq edilir.
+- **İş rejimi:** 24/7, 3 növbə × 8 saat; növbələr 07:00–15:00, 15:00–23:00, 23:00–07:00 (29.11 qərarı, EK10-da görünür).
+- **Güc:** A1 №8-də 500 kq/gün bir növbə üçün qeyd edilib (istifadəçinin təqdim etdiyi rəy). Eyni növbə məhsuldarlığının 3 növbəyə xətti tətbiqi ilə **1,500 kq/24 saat** hədəfi hesablanır: 500 ÷ 8 = 62.5 kq/saat; 62.5 × 24 = 1,500 kq/gün. Bu, 250 kq/saat əvvəlki fərziyyəni əvəz edir. T3 avadanlığının bu sürəti təmin etdiyini təsdiqləmir; T3 və T2 bu hədəfə uyğunlaşdırılmalıdır.
+- **Sahələr:** CSV zonalarının cəmi **937 m² hesablanıb**. Ayrı süd tozu sahəsi Z20 (15 m², fərziyyə) Z10-un əvvəlki 65 m²-dən ayrıldığı üçün cəmi dəyişməyib. 100 m² keçid/circulation sahəsinin A1-də olduğu barədə rəy var, amma B1-in zonalı cəminə daxil edilməyib. 937 m²-nin keçidləri daxil edən ümumi sahə, yoxsa zonaların xalis cəmi olduğu A1/D3 olmadan müəyyən edilə bilməz. Buna görə bu cəm son sahə təsdiqi sayılmır.
+- **Anbar işçi postları:** Z09, Z10, Z11 üçün xüsusi post yoxdur (`xeyr`). Mövcud anbardar gündüz işləyir və Z12-yə baxır (`bəli`). Fərziyyə: gündüz anbardarı materialı növbədən əvvəl komplektləşdirir; gecə növbəsində anbarçı növbəsi yaradılmır. Bu 24/7 təchizat üsulu T2-də və material buraxılış prosedurunda təsdiq edilməlidir.
 
-  Z12-yə gündüz anbardar baxır; texnik ehtiyat hissəni özü götürür və nasazlıq kartından məxaric edir (B5, qərar 3).
+## A1 mərhələsi → B1 zona uyğunluğu
 
-## A1 mərhələsi → B1 zonası
-
-| A1 mərhələ | B1 zona | Qeyd |
+| A1 mərhələ | B1 zona(lar) | Qeyd |
 |---|---|---|
-| 1. Təmizləmə | Z02 | Sıralama xətti və ələk, qovurmadan əvvəl. |
-| 2. Qovurma | Z02 | Təmizləmə ilə eyni zona. |
-| 3. Çatlatma və qabığın ayrılması | Z03 | Qabıq qapalı qabla Z17-yə gedir. |
-| 4. Üyütmə | Z04 | Nibs-dən kakao kütləsi. |
-| 5. Reseptin hazırlanması və konşlama | Z04, Z05 | Dozalama və rafina Z04-də (şəkər, kakao yağı, emulqator Z10-dan, süd tozu Z20-dən), konşlama Z05-də. |
-| 6. Temperləmə | Z06 | Eyni reseptli qüsurlu plitə bura qaytarıla bilər. |
-| 7. Qəliblərə tökmə | Z07 | Qəliblər və soyuducu tunel bir xətdir. |
-| 8. Soyutma və qəlibdən çıxarma | Z07 | Qəlibləmə ilə eyni zona. |
-| 9. Yoxlama və qablaşdırma | Z08 | Qablaşdırma materialı Z11-dən gəlir. |
+| 1. Paxlanın təmizlənməsi və qovurma | Z02 | Sıralama xətti və ələk qovurmadan əvvəl; sonra eyni mərhələdə qovurma. |
+| 2. Çatlatma və qabığın ayrılması | Z03 | Qovrulmuş paxla nibs və qabığa ayrılır. |
+| 3. Üyütmə / rafinasiya | Z04 | Nibs-dən kakao kütləsi və incə şokolad bazası. |
+| 4. Resept komponentlərinin dozalanması | Z04 | Şəkər/kakao yağı Z10-dan, süd tozu Z20-dən; süd allergeni qeyd olunur. |
+| 5. Konşlama | Z05 | Kütlənin konşlanması; A1-də 90 m², B1-də 55 m² fərqi açıq qərar tələb edir. |
+| 6. Temperləmə | Z06 | Eyni resept üzrə qüsurlu plitə geri qaytarıla bilər. |
+| 7. Qəlibləmə | Z07 | Soyutma ilə birlikdə saxlanır. |
+| 8. Soyutma | Z07 | Qəlibləmə ilə eyni zonadır; ayrıca zona əlavə edilmir. |
+| 9. Qablaşdırma | Z08 | Qablaşdırma materialı Z11-dən daxil olur. |
 
-Xammal qəbulu və saxlanması Z01, hazır məhsul anbarı Z09, yükləmə Z18-dir; bunlar doqquz mərhələyə əlavə logistika zonalarıdır.
+Xammal qəbulu/saxlanması Z01, istehsaldan sonrakı hazır məhsul saxlanması Z09, yükləmə Z18-dir; bunlar doqquz emal mərhələsinə əlavə logistika sahələridir.
 
 ## Zonalar, sahələr və əsaslandırma
 
-Sahələr fərziyyədir (A1 də belə deyir) və T3-ün qurğu ölçüləri gələndə yoxlanacaq.
+Hər m² dəyəri cari B1 planında **fərziyyədir**, yalnız göstərilən cəm hesablama ilə tutuşdurulub. Səbəb hər sətirdə verilib. “A1 müqayisəsi” mümkün olan yerlərdə qeyd edilib; A1/D3 olmadan digər zonaların ölçüləri təsdiqlənə bilməz.
 
-| Kod | Zona | Sahə m² | Əsaslandırma |
+| Kod | Zona | Sahə m² | Sahə seçiminin əsaslandırılması |
 |---|---|---:|---|
-| Z01 | Xammal qəbulu və kakao paxlası anbarı | 100 | Qəbul, baxış və paxla ehtiyatı üçün; qəbul postu buradadır. Partiya ehtiyatının ölçüsü T3 ilə yoxlanacaq. |
-| Z02 | Paxlanın təmizlənməsi və qovurma | 45 | Sıralama xətti, ələk və qovurma aparatı, operator keçidi ilə. |
-| Z03 | Çatlatma və qabığın ayrılması | 40 | Çatladıcı, qabıq ayırıcı və nibs ələyi üçün ilkin sahə; servis məsafəsi T3 ilə yoxlanacaq. |
-| Z04 | Üyütmə və rafina | 55 | Üyüdücü, rafinator və resept dozalaması (tərəzi); süd tozu burada açıq dozalanır. |
-| Z05 | Konşlama | 55 | Yalnız konşlar və kütlə çənləri; rafina və dozalama Z04-dədir. A1-də “resept və konşlama” 90 m² idi, Z04 + Z05 = 110 m². |
-| Z06 | Temperləmə | 35 | Temperləyici və servis keçidi; eyni reseptli qüsurlu plitə də bura qaytarılır. |
-| Z07 | Qəlibləmə və soyutma | 70 | Qəlib dövriyyəsi və soyuducu tunel bir xətdir; tunelin ölçüsü T3-dən gələcək. |
-| Z08 | Qablaşdırma | 75 | Qablaşdırma avadanlığı, operator və qısa ara ehtiyat; xətt sürəti T3 ilə yoxlanacaq. |
-| Z09 | Hazır məhsul anbarı | 110 | Gündə 1500 kq üçün partiya ehtiyatı və FEFO/FIFO keçidi. Ayrıca işçi yoxdur, qablaşdırma postu cavabdehdir. |
-| Z10 | Şəkər və kakao yağı anbarı | 50 | Əvvəlki Z10-un 65 m²-sindən 15 m² Z20-yə ayrıldı. Emulqator da burada saxlanır. Dozalayan post cavabdehdir. |
-| Z11 | Qablaşdırma materialı anbarı | 45 | Rulon, karton və etiket ehtiyatı, quru saxlama. Qablaşdırma postu cavabdehdir. |
-| Z12 | Ehtiyat hissə anbarı | 25 | Kiçik ehtiyat hissə anbarı (A1: 20 m²). Gündüz anbardar baxır, texnik hissəni özü götürür (B5, qərar 3). |
-| Z13 | Laboratoriya | 25 | Nümunə hazırlama və analiz üçün; cihazların siyahısı sonra dəqiqləşəcək. |
-| Z14 | Utilitlər otağı | 40 | İsti su, soyuducu, sıxılmış hava və elektrik qurğuları; yüklər hələ hesablanmayıb. |
-| Z15 | Soyunma və gigiyena | 45 | Gigiyena baryeri və geyim dəyişmə; 5 briqada var, növbə dəyişəndə iki briqada eyni vaxtda buradadır. |
-| Z16 | Ofis və idarəetmə otağı | 35 | İstehsal planı və sənədləşmə üçün kiçik ofis. |
-| Z17 | Qabıq və tullantı sahəsi | 25 | Qabıq və uyğunsuz material qapalı saxlanır və təmiz axından kənar çıxarılır. |
-| Z18 | Yükləmə | 35 | Bir yükləmə qapısı və palet manevri üçün; xammal qəbulundan ayrıdır. |
-| Z19 | Təmizləmə və sanitariya materialları otağı | 12 | Təmizləyici vasitələr qidadan və qablaşdırmadan ayrı, kilidli saxlanır. |
-| Z20 | Süd tozu anbarı — ALLERGEN: SÜD | 15 | Süd tozu qapalı, işarələnmiş, Z10-dan fiziki ayrı saxlanır. Dozalayan post cavabdehdir. |
+| Z01 | Xammal qəbulu və kakao paxlası anbarı | 100 | Fərziyyə: qəbul, baxış və qısa bufer üçün; qəbul avadanlığı/partiya ehtiyatı ölçüləri A1/T3-dən təsdiqlənməyib. |
+| Z02 | Paxlanın təmizlənməsi və qovurma | 45 | Fərziyyə: əvvəlcədən sıralama xətti, ələk və qovurma avadanlığı ilə operator keçidinə yer ayırır; T3 avadanlıq ölçüsü ilə yoxlanmalıdır. |
+| Z03 | Çatlatma və qabığın ayrılması | 40 | Fərziyyə: çatladıcı, qabıq ayırıcı və nibs ələyinin tutumu/servis məsafəsi verilmədiyindən ilkin blok sahəsidir. |
+| Z04 | Üyütmə və rafina | 55 | Fərziyyəvi B1 ölçüsü; A1-dəki konşlama/rafinasiya bloku ilə müqayisə üçün A1 lazımdır. Resept dozalama və üyütmə avadanlığı T3 ilə ölçüləndirilməlidir. |
+| Z05 | Konşlama | 55 | Fərziyyəvi 55 m². Rəy və EK10 kartında istinad edilən A1 ölçüsü 90 m²-dir: fərq −35 m²; 55 m²-ni təsdiqləyən avadanlıq yerləşim planı yoxdur, buna görə razılaşma tələb olunur. |
+| Z06 | Temperləmə | 35 | Fərziyyə: temperləyici qurğu və servis keçidi üçün ilkin sahə; geri emal qurğusu ayrıca deyil, eyni temperləmə mərhələsinə qaytarılır. |
+| Z07 | Qəlibləmə və soyutma | 70 | Fərziyyə: qəlibləmə və soyutma eyni sahədə saxlanır (tapşırıq icazəsi); qəlib dövriyyəsi/soyuducu tunelin ölçüsü T3-dən alınmalıdır. |
+| Z08 | Qablaşdırma | 75 | Fərziyyə: qablaşdırma avadanlığı, operator və qısa WIP sahəsi; xətt sürəti T3 ilə təsdiqlənməyib. |
+| Z09 | Hazır məhsul anbarı | 110 | Fərziyyə: məhsul ehtiyatı və FEFO/FIFO keçidi üçün bufer sahəsi; palet sayı və saxlama hündürlüyü verilməyib. Anbar növbəsi yoxdur. |
+| Z10 | Şəkər və kakao yağı anbarı | 50 | Fərziyyə: əvvəlki Z10-un 65 m² sahəsindən 15 m² Z20-yə ayrıldı; şəkər və kakao yağı üçün qalan 50 m² saxlanma bölməsidir. |
+| Z11 | Qablaşdırma materialı anbarı | 45 | Fərziyyə: qablaşdırma materialı rulon/karton ehtiyatı və quru saxlama; ehtiyat günləri/maksimum stok məlum deyil. |
+| Z12 | Ehtiyat hissə anbarı | 25 | Fərziyyə: kiçik gündüz ehtiyat hissəsi anbarı; EK10/B5 bunu nümunəvi 20 m² göstərir, B1-də 25 m² fərqi A1/D3 ilə yoxlanmalıdır. |
+| Z13 | Laboratoriya | 25 | Fərziyyə: nümunə hazırlama və analiz skamyaları üçün; analiz siyahısı və cihaz ölçüləri məlum deyil. |
+| Z14 | Utilitlər otağı | 40 | Fərziyyə: dörd utilit qrupu üçün ilkin texniki otaq; istilik/soyutma yükləri hesablanmadığından ölçü təsdiqlənməyib. |
+| Z15 | Soyunma və gigiyena | 45 | Fərziyyə: gigiyena baryeri və işçi geyim dəyişdirməsi üçün; 24/7 növbəli işçi sayı T2-dən alınmalıdır. |
+| Z16 | Ofis və idarəetmə otağı | 35 | Fərziyyə: idarəetmə və sənədləşmə üçün kiçik ofis; iş yeri sayı məlum deyil. |
+| Z17 | Qabıq və tullantı sahəsi | 25 | Fərziyyə: qabıq və uyğunsuz materialı qapalı, qısa müddətli saxlamaq üçün; tullantı daşınma tezliyi məlum deyil. |
+| Z18 | Yükləmə | 35 | Fərziyyə: bir yükləmə qapısı yanında palet manevr sahəsi; nəqliyyat vasitəsi ölçüləri məlum deyil. |
+| Z19 | Təmizləmə və sanitariya materialları otağı | 12 | Fərziyyə: kilidli təmizlik ləvazimatı otağı; kimyəvi inventar və təhlükəsizlik məsafələri yoxlanmalıdır. |
+| Z20 | Süd tozu anbarı — ALLERGEN: SÜD | 15 | Fərziyyə: 15 m² allergen saxlanma sahəsi Z10-un 65 m²-sindən bölünüb; bu ölçü toz qabı/partiya ehtiyatı təsdiqlənənədək ilkin saxlanma bölməsidir. |
 
-**Cəmi:** zonalar 937 m² + keçidlər 100 m² = 1037 m² (A1: təxminən 1040 m²).
+**Sahə uyğunsuzluqları:** Konşlama A1-də 90 m², cari B1-də 55 m²-dir (−35 m²). A1-də qeyd olunan keçidlər üçün 100 m² B1 CSV-də ayrıca göstərilmir. Hər iki fərq 00_razilasma.md-də açıq qərar kimi saxlanıb; D3/A1 təqdim ediləndən sonra dəqiq düzəliş edilməlidir.
 
-## Gigiyena və allergen
+## Gigiyena və allergen qeydiyyatı
 
-`gigiyena_sinfi` yalnız bu dəyərlərdən istifadə edir: `xam`, `təmiz`, `ümumi`, `tullantı`.
+`gigiyena_sinfi` yalnız bu dəyərlərdən istifadə edir: `xam`, `təmiz`, `ümumi`, `tullantı`. Z01–Z02 xam paxla qovurmaya qədər açıq olduğuna görə xamdır; Z03-dən sonra zonalar təmiz götürülüb. Z09, Z10, Z11 və Z20 anbar olduqları üçün ümumidir. Z17 tullantıdır. Bu bölgü rəyin tələbinə əsaslanan ilkin təsnifatdır; HACCP zonalama sənədi ilə təsdiqlənməlidir.
 
-- Z01 və Z02 xamdır, çünki paxla qovrulana qədər açıqdır.
-- Z03–Z08 və laboratoriya təmizdir.
-- Anbarlar (Z09, Z10, Z11, Z20) və köməkçi otaqlar ümumidir.
-- Z17 tullantıdır.
-
-Bu ilkin bölgüdür, HACCP planında yoxlanmalıdır.
-
-`allergen` sütununda süd tozu saxlanan və açıq dozalanan zonalar `süd` kimi göstərilib: Z20, Z04, Z05. Z06–Z09-da da südlü məhsul ola bilər, amma orada allergen partiya və etiketlə izlənir.
+`allergen` sütununda yalnız süd tozu saxlanan və açıq şəkildə dozalanan zonalar `süd` kimi göstərilib: Z20, Z04, Z05. Digər hüceyrələr boşdur. Z06–Z09-da süd tərkibli məhsul emal/saxlanma ehtimalı var; məhsul allergeni partiya və etiket üzrə izlənir, amma toz allergen anbarı kimi təsnif edilmir.
 
 ## Əsas proses axını
 
-**Paxla:** Z01 qəbul və anbar → Z02 təmizləmə (sıralama xətti, ələk) və qovurma → Z03 çatlatma, qabıq ayırma, nibs → Z04 üyütmə, dozalama, rafina → Z05 konşlama → Z06 temperləmə → Z07 qəlibləmə və soyutma → Z08 qablaşdırma → Z09 hazır məhsul anbarı → Z18 yükləmə.
+**Paxla:** Z01 qəbul/anbar → Z02 sıralama xətti + ələk ilə təmizləmə və qovurma → Z03 çatlatma, qabıq ayırma və nibs → Z04 üyütmə/rafina və resept dozalanması → Z05 konşlama → Z06 temperləmə → Z07 qəlibləmə/soyutma → Z08 qablaşdırma → Z09 hazır məhsul anbarı → Z18 yükləmə.
 
-**Ağ şokolad:** Z10-dan kakao yağı, şəkər, emulqator və Z20-dən süd tozu → Z04 dozalama və rafina (nibs və kakao kütləsi mərhələsindən keçmir) → Z05 → Z06 → Z07 → Z08 → Z09 → Z18.
+**Ağ şokolad:** Z10 kakao yağı + şəkər və Z20 süd tozu/əlavələr → Z04 resept dozalanması/rafinasiya (nibs/kakao kütləsi marşrutunu keçmir) → Z05 → Z06 → Z07 → Z08 → Z09 → Z18.
 
-**Təkrar emal:** qüsurlu plitə Z07 və Z08-dən QA icazəsi ilə, yalnız eyni resept və allergen statusu ilə Z06 temperləməyə qaytarılır. Çirklənmiş, yerə düşmüş və izlənməyən məhsul geri emal olunmur, Z17-yə gedir. Z09 və Z18-dən təkrar emal yoxdur.
+**Təkrar emal:** EK10-a uyğun qüsurlu plitə Z07/Z08-dən, QA bloklama və eyni resept/allergen uyğunluğu ilə, Z06 temperləməyə qaytarılır. Təmiz olmayan, yerdən götürülən və ya izlənməyən məhsul geri emal edilmir, Z17-yə gedir. Z09/Z18-dən təkrar emal oxu yoxdur.
 
-**Köməkçi axınlar:**
-- Z03-ün qabığı qapalı qabla Z17-yə gedir.
-- Z10 və Z20-dən resept komponentləri Z04-ə gəlir.
-- Z11-dən qablaşdırma materialı Z08-ə gəlir.
-- İşçilər Z15 gigiyena baryerindən istehsala keçir.
-- Təmizləyici vasitələr Z19-da ayrıca saxlanır.
+**Köməkçi axınlar:** Z03 qabığı qapalı qabla Z17 tullantı sahəsinə; Z10/Z20 resept xammalı Z04/Z05-ə; Z11 qablaşdırma materialı Z08-ə; işçi girişi Z15 gigiyena baryerindən istehsala. Təmizlik vasitələri Z19-da ayrıca saxlanır.
 
-## Plan
-
-`02_plan_eskiz.png` U formalı blok plandır, B5-dəki EK10 eskizi ilə eyni düzümdədir.
-
-- Rəng gigiyena sinfini göstərir.
-- Blokların sahəsi m²-yə təxminən mütənasibdir; ən kiçik zonalar oxunsun deyə böyüdülüb.
-- Bu, ölçülü tikinti çertyoju deyil: miqyaslı plan və keçidlər D3-də çəkilir.
+## ASCII plan eskizi
 
 ```text
-Əsas axın (U):   Z01 → Z02 → Z03 → Z04 → Z05
-                                          ↓
-                 Z18 ← Z09 ← Z08 ← Z07 ← Z06
-Təkrar emal:     Z07, Z08 - - → Z06 (yalnız eyni resept)
-Komponentlər:    Z10 (şəkər, kakao yağı, emulqator) → Z04;  Z20 (süd tozu) → Z04
-Qablaşdırma:     Z11 → Z08
-Tullantı:        Z03 qabıq → Z17
-İşçilər:         Z15 soyunma, gigiyena → istehsal
-Dəstək:          Z12 ehtiyat hissə · Z13 laboratoriya · Z14 utilitlər · Z16 ofis · Z19 sanitariya
+XAMMAL GİRİŞİ → Z01 → Z02 (sıralama + ələk + qovurma) → Z03 → Z04 → Z05 → Z06 → Z07
+                  ↑                          │ qabıq                          ↑  ↑
+          Z10 şəkər/yağ ───────┐              └────────────→ Z17 tullantı      │  │
+          Z20 süd tozu [süd] ──┴→ Z04/Z05                                  reçikl┘  │
+                                                                               Z08 ─┘
+                                  Z07/Z08 qüsurlu plitə → Z06 temperləmə
+                                      ↓
+                                  Z08 qablaşdırma ← Z11 qablaşdırma materialı
+                                      ↓
+                                  Z09 hazır məhsul anbarı → Z18 yükləmə → ÇIXIŞ
+İŞÇİ GİRİŞİ → Z15 soyunma/gigiyena → istehsal
+Dəstək: Z12 ehtiyat hissə · Z13 laboratoriya · Z14 utilitlər · Z16 ofis · Z19 sanitariya
 ```
+
+PNG planında blokların sahəsi eyni aspekt nisbəti ilə m²-yə mütənasib çəkilib. Bu, ölçülü tikinti çertyoju deyil. 100 m² keçid sahəsi və otaq ölçülərinin miqyası A1/D3-dən sonra yekunlaşdırılmalıdır.
