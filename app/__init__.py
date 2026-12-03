@@ -20,9 +20,14 @@ def load_user(user_id: str):
 
 def create_app() -> Flask:
     app = Flask(__name__)
+
     app.config["SECRET_KEY"] = "dev-secret-change-in-production"
 
     login_manager.init_app(app)
+
+    # C7: menyu, vəzifə adı və növbə nişanı üçün şablon dəyişənləri
+    from . import sablon
+    sablon.qos(app)
 
     @app.route("/")
     def index():
