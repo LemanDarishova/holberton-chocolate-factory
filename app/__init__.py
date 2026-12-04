@@ -1,40 +1,74 @@
-from flask import Flask, render_template
-from flask_login import LoginManager, UserMixin
+"""Şokolad zavodu Flask tətbiqi.
 
+D4: autentifikasiya (Flask-Login), sessiya, CSRF və başlanğıc marşrutları.
+C7: ümumi şablon dəyişənləri. D3: interaktiv zavod planı.
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+
+from flask import Flask, render_template, request
+from flask_login import LoginManager, login_required
+
+from . import models
+from .auth import User, csrf_token, load_user
 
 login_manager = LoginManager()
-login_manager.login_view = "index"
 
 
-class User(UserMixin):
-    """Minimal user model for Flask-Login; persistence comes later."""
-
-    def __init__(self, user_id: str):
-        self.id = user_id
-
-
-@login_manager.user_loader
-def load_user(user_id: str):
-    return None
-
-
-def create_app() -> Flask:
+def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
 
-    app.config["SECRET_KEY"] = "dev-secret-change-in-production"
+    # SECRET_KEY mühitdən oxunur. Test/lokal üçün açıq şəkildə ötürülə bilər.
+    # Heç bir sabit, məlum production açarı istifadə olunmur.
+    secret = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
+    app.config.from_mapping(
+        SECRET_KEY=secret,
+        DB_PATH=os.environ.get("ZAVOD_DB") or str(models.DB_YOLU),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+    )
+    if test_config:
+        app.config.update(test_config)
+
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Bu səhifəni görmək üçün daxil olun."
+    login_manager.login_message_category = "info"
     login_manager.init_app(app)
+    login_manager.user_loader(load_user)
+
+    # C7 login/logout formaları üçün sessiya əsaslı CSRF tokeni.
+    app.jinja_env.globals["csrf_token"] = csrf_token
 
     # C7: menyu, vəzifə adı və növbə nişanı üçün şablon dəyişənləri
     from . import sablon
+
     sablon.qos(app)
-     # D3: zavod planı (/plan)
+
+    # D3: zavod planı (/plan)
     from .plan import bp as plan_bp
+
     app.register_blueprint(plan_bp)
 
+    # D4: giriş və çıxış
+    from .auth import bp as auth_bp
+
+    app.register_blueprint(auth_bp)
+
     @app.route("/")
+    @login_required
     def index():
         return render_template("index.html")
+
+    @app.after_request
+    def _kes_politikasi(response):
+        """Autentifikasiya olunmuş səhifələr brauzer keşində saxlanmasın."""
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     return app
 
