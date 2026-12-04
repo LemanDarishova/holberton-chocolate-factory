@@ -131,7 +131,15 @@ p { margin: 0; }
 .hd-istifadeci .ad { font-size: 14px; font-weight: 600; }
 .hd-istifadeci .rol { font-size: 12px; color: var(--basliq-zeif); }
 .hd .hd-cixis { border: 1px solid #6b5444; }
-.planset .hd a { min-height: 44px; }
+.hd .hd-cixis-form { display: inline-flex; margin: 0; }
+.hd button.hd-cixis {
+  display: inline-flex; align-items: center; min-height: 40px;
+  padding: 8px 10px; border-radius: 6px;
+  background: transparent; color: var(--basliq-link);
+  font: inherit; font-size: var(--menyu-olcu); cursor: pointer;
+}
+.hd button.hd-cixis:hover { color: #fff; border-color: #8a6a54; }
+.planset .hd a, .planset .hd button.hd-cixis { min-height: 44px; }
 
 /* Başlıq bir sətirdə qalsın: dar ekranda adın mətni gizlənir; menyu sığmasa, yalnız menyu ikinci sətrə keçir.
    Planşetdə (1024 px) operatorun 6 bəndi, nişan, 🔔, ad və Çıxış bir sətrə sığır. */

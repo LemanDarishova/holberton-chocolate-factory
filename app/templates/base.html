@@ -48,7 +48,10 @@
         <span class="ad">{{ current_user.ad }}</span>
         <span class="rol">{{ rol_adi|default(current_user.vezife_kodu) }}</span>
       </span>
-      <a class="hd-cixis" href="/logout">Çıxış</a>
+      <form class="hd-cixis-form" method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="hd-cixis" type="submit">Çıxış</button>
+      </form>
     </div>
   </header>
   {% endif %}
