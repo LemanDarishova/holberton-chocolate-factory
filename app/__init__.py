@@ -28,6 +28,9 @@ def create_app() -> Flask:
     # C7: menyu, vəzifə adı və növbə nişanı üçün şablon dəyişənləri
     from . import sablon
     sablon.qos(app)
+     # D3: zavod planı (/plan)
+    from .plan import bp as plan_bp
+    app.register_blueprint(plan_bp)
 
     @app.route("/")
     def index():
