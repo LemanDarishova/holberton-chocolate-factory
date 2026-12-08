@@ -457,3 +457,124 @@ $env:SEED_PASSWORD="123456"
 python seed.py
 python -m flask run
 ```
+
+## E4 — Nasazlıq modulu (backend API)
+
+Bu mərhələdə E4 backend/API kimi hazırlanıb.
+Frontend implementasiyası T5-in iş sahəsinə daxildir.
+
+### Əsas funksiyalar
+
+- Zona, qurğu və komponent üzrə seçim.
+- Nasazlıq kataloqundan nasazlıq növünün seçilməsi.
+- MEXANIK, ELEKTRIK və AVTOMAT rollarına avtomatik yönləndirmə.
+- Nasazlığın qəbul edilməsi, icrasına başlanılması və bağlanması.
+- Səbəb, görülən iş və dayanma müddətinin qeyd edilməsi.
+- Nasazlıqların siyahılanması və filtrlənməsi.
+- İstifadəçi roluna uyğun iş siyahısı.
+- Sessiya əsaslı autentifikasiya və CSRF qoruması.
+
+### Nasazlığın statusları
+
+`open` → `accepted` → `in_progress` → `closed`
+
+### Faktiki endpointlər
+
+- GET /api/faults/csrf — CSRF token
+- GET /api/faults/options — zona, qurğu və komponentlər
+- GET /api/faults/types — nasazlıq kataloqu
+- GET /api/faults — nasazlıqların siyahısı
+- GET /api/faults/my-jobs — mənim işlərim
+- GET /api/faults/{fault_id} — nasazlığın detalları
+- POST /api/faults — nasazlıq yaratmaq
+- POST /api/faults/{fault_id}/accept — qəbul etmək
+- POST /api/faults/{fault_id}/start — icraya başlamaq
+- POST /api/faults/{fault_id}/close — bağlamaq
+- PATCH /api/faults/{fault_id}/component — komponenti müəyyənləşdirmək
+- POST /api/faults/{fault_id}/assign — texnikə təyin etmək
+
+### Swagger/OpenAPI
+
+- Swagger UI: http://127.0.0.1:5000/swagger
+- OpenAPI YAML: http://127.0.0.1:5000/openapi/e4.yaml
+
+Swagger UI-də "Select a definition" bölməsindən
+"Faults" seçilir.
+
+### Swagger ilə yoxlama qaydası
+
+1. Serveri başladın: python -m flask run
+2. /login səhifəsində test istifadəçisi ilə giriş edin.
+3. /swagger səhifəsində Faults bölməsini seçin.
+4. GET /api/faults/csrf vasitəsilə CSRF token alın.
+5. POST və PATCH sorğularında X-CSRF-Token header-i
+   və ya JSON body-də csrf_token göndərin.
+6. Operator hesabı ilə nasazlıq yaradın.
+7. Müvafiq texnik hesabı ilə nasazlığı qəbul edin,
+   icraya başlayın və bağlayın.
+
+### Nasazlıq yaratmaq nümunəsi
+
+POST /api/faults
+
+```json
+{
+  "zone_code": "Z05",
+  "equipment_tag": "Z05-KON-01",
+  "component_tag": "Z05-KON-01-GB01",
+  "fault_code": "NZ-RED-01",
+  "description": "Konşun reduktorunda güclü səs və titrəmə müşahidə olunur.",
+  "has_downtime": true,
+  "csrf_token": "TOKEN"
+}
+```
+
+### Nasazlığı bağlamaq nümunəsi
+
+POST /api/faults/{fault_id}/close
+
+```json
+{
+  "cause": "Reduktorun mexaniki hissəsində nasazlıq.",
+  "work_performed": "Nasazlıq aradan qaldırıldı və qurğu sınaqdan keçirildi.",
+  "downtime_minutes": 15,
+  "csrf_token": "TOKEN"
+}
+```
+
+### Manual test nəticələri
+
+| Yoxlama | Nəticə |
+|---|---|
+| Swagger interfeysi | PASS |
+| Zona seçimi | PASS |
+| Qurğu seçimi | PASS |
+| Komponent seçimi | PASS |
+| Nasazlıq kataloqu və filtrləmə | PASS |
+| Nasazlıq yaratmaq | PASS |
+| Avtomatik rol yönləndirməsi | PASS |
+| Nasazlığı qəbul etmək | PASS |
+| İcraya başlamaq | PASS |
+| Nasazlığı bağlamaq | PASS |
+
+Demo ssenarisinin 2-ci və 6-cı addımları
+ayrıca test bazasında uğurla yoxlanılıb.
+
+### Texniki məlumat
+
+- Əsas backend faylı: app/faults.py
+- OpenAPI sənədi: docs/openapi/e4.yaml
+- Blueprint qeydiyyatı: app/__init__.py
+- Swagger inteqrasiyası: app/shifts.py
+- Mövcud C6 DB sxemi dəyişdirilməyib.
+- D4 autentifikasiya və səlahiyyət sistemi istifadə olunur.
+- API sahələri ingilis, mesajlar Azərbaycan dilindədir.
+
+### Mövcud məhdudiyyətlər
+
+- Tam status dəyişiklikləri tarixçəsi üçün mövcud
+  DB sxemində ayrıca audit cədvəli yoxdur.
+- E4 avtomatlaşdırılmış testləri tamamlanmalıdır.
+- E1 inteqrasiyası, paralel qəbul və əlavə rol
+  məhdudiyyətləri üzrə yekun testlər aparılmalıdır.
+- Frontend bu backend implementasiyasına daxil deyil.

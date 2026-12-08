@@ -83,6 +83,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(shifts_bp)
 
+    # E4: nasazlıq backend API
+    from .faults import bp as faults_bp
+
+    app.register_blueprint(faults_bp)
+
     # D4: giriş və çıxış
     from .auth import bp as auth_bp
 
