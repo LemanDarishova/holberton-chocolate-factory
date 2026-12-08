@@ -78,18 +78,43 @@ MENYU = {
 PLANSET_ROLLARI = {"OPER"}
 
 
+def _marsrut_movcuddur(url: str) -> bool:
+    """Verilmiş URL cari tətbiqdə GET ilə qeydiyyatdan keçibmi."""
+    try:
+        current_app.url_map.bind("localhost").match(url, method="GET")
+        return True
+    except Exception:
+        return False
+
+
 def menyu_ucun(rol):
-    """Rolun menyu bəndləri: [{"acar", "ad", "url", "prefiks"}, ...]."""
-    return [
-        {"acar": a, "ad": BENDLER[a][0], "url": BENDLER[a][1], "prefiks": BENDLER[a][2]}
-        for a in MENYU.get(rol, [])
-    ]
+    """Rolun menyu bəndləri: [{"acar", "ad", "url", "prefiks"}, ...].
+
+    Yalnız faktiki qeydiyyatdan keçmiş GET marşrutları göstərilir.
+    Bu, hələ implementasiya olunmamış modulların menyuda 404 verməsinin
+    qarşısını alır; marşrut əlavə olunduqda menyu avtomatik görünəcək.
+    """
+    netice = []
+    for a in MENYU.get(rol, []):
+        url = BENDLER[a][1]
+        if not _marsrut_movcuddur(url):
+            continue
+        netice.append({
+            "acar": a,
+            "ad": BENDLER[a][0],
+            "url": url,
+            "prefiks": BENDLER[a][2],
+        })
+    return netice
 
 
 def ana_sehife(rol):
-    """Girişdən sonra açılan səhifə: menyunun ilk bəndi (baş mühəndis üçün İdarə paneli)."""
-    bendler = MENYU.get(rol)
-    return BENDLER[bendler[0]][1] if bendler else "/"
+    """Girişdən sonra açılan səhifə: mövcud ilk menyu bəndi, yoxdursa '/'."""
+    for a in MENYU.get(rol, []):
+        url = BENDLER[a][1]
+        if _marsrut_movcuddur(url):
+            return url
+    return "/"
 
 
 def _girisli_istifadeci():

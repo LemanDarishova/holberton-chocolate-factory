@@ -919,7 +919,25 @@ def resolve_db_path() -> Path:
     return Path(override) if override else DB_YOLU
 
 
+def _stdout_safe() -> None:
+    """Windows cp1252 kimi məhdud konsollarda Unicode xətasının qarşısını alır."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            encoding = (getattr(stream, "encoding", None) or "utf-8")
+            if encoding.lower().replace("_", "-") in {"utf-8", "utf8"}:
+                reconfigure(encoding=encoding, errors="replace")
+            else:
+                reconfigure(errors="replace")
+        except Exception:
+            # Çıxış axını dəyişdirilə bilmirsə, seed məntiqi davam etməlidir.
+            continue
+
+
 def main(argv: list[str] | None = None) -> int:
+    _stdout_safe()
     parser = argparse.ArgumentParser(
         description="C6: docs/*.csv fayllarını SQLite bazasına idxal edir."
     )

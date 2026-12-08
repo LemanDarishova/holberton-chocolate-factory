@@ -1,72 +1,459 @@
-# Şokolad zavodu platforması
+﻿# Şokolad zavodu platforması
 
-Holberton Chocolate Factory layihəsinin Flask skeleti. `flask run` ilə ana səhifə açılır.
+Holberton Chocolate Factory layihəsi üçün Flask əsaslı daxili idarəetmə platformasıdır. Layihənin məqsədi zavodun strukturunu, giriş/rol mexanizmini, baza sxemini və mövcud modulları (plan, struktur) vahid sistemdə təqdim etməkdir.
 
-## Qovluqlar
+## Layihə haqqında
 
-- `app/` — Flask tətbiqi, şablonlar və statik fayllar
-- `docs/` — sənədləşmə
-- `data/` — məlumat faylları (sonrakı tapşırıqlar üçün)
+- **Ad:** Şokolad zavodu platforması (Holberton Chocolate Factory)
+- **Məqsəd:** Növbə, nasazlıq, anbar və struktur məlumatlarını rol əsaslı idarə etmək üçün veb platforma hazırlamaq.
+- **Texnologiyalar:** Python 3, Flask, Flask-Login, python-dotenv, SQLite (`sqlite3`), HTML/CSS/Jinja2.
+- **Hazırda işlək funksiyalar:**
+  - Ana səhifə (`/`)
+  - Giriş (`/login`) və çıxış (`/logout`, POST + CSRF)
+  - Rol əsaslı sessiya və səlahiyyət yoxlaması
+  - İnteraktiv zavod planı (`/plan`) — zona/qurğu/post məlumatları
+  - Struktur modulu (`/struktur`) — zona, qurğu, komponent, texniki atributlar və ehtiyat hissəsi məlumatları, axtarış
+  - CSV-dən SQLite bazasının yaradılması/yenilənməsi (`seed.py`)
+  - Lokal parol idarəetməsi (`manage.py`)
 
-## Tələblər
+**Qeyd:** E1/E2/E4/E5/E6/F/G mərhələlərinin funksiyaları hələ tamamlanmayıb. Hazır olmayan modullar menyuda müvəqqəti gizlədilir; marşrutları implementasiya olunduqda menyuda avtomatik görünəcək.
 
-- Python 3.10+
-- pip
+## Layihə strukturu (aktual)
 
-## İşə salma
+```text
+.
+├── app/                    # Flask tətbiqi
+│   ├── __init__.py         # App factory, LoginManager, blueprint-lər
+│   ├── auth.py             # Login/logout, CSRF, təhlükəsiz yönləndirmə
+│   ├── models.py           # SQLite sxemi və bağlantı
+│   ├── plan.py             # /plan marşrutu
+│   ├── sablon.py           # Rol menyusu və şablon konteksti
+│   ├── selahiyyet.py       # Səlahiyyət matrisi və dekorator
+│   ├── struktur.py         # /struktur marşrutu
+│   ├── static/             # CSS və statik fayllar
+│   └── templates/          # Jinja2 şablonları
+├── docs/                   # CSV məlumatları, razılaşma və sənədlər
+├── instance/               # Lokal SQLite baza (Git-də saxlanmır)
+├── tests/                  # Avtomatlaşdırılmış testlər
+├── manage.py               # Lokal parol idarəetmə aləti
+├── seed.py                 # CSV -> SQLite seed/import
+├── requirements.txt        # Python asılılıqları
+└── README.md
+```
 
-Hər tələbə öz noutbukunda aşağıdakı addımları yoxlayır.
+## 1. Windows üçün quraşdırma (PowerShell)
 
-### 1. Repozu klonlayın
+> Virtual mühit hər kompüterdə ayrıca yaradılmalıdır. macOS/Linux-da yaradılmış `.venv` Windows-da istifadə olunmamalıdır. `.venv` qovluğu GitHub-a və paylaşılan layihə arxivinə daxil edilməməlidir.
 
-```bash
-git clone https://github.com/LemanDarishova/holberton-chocolate-factory.git
+Layihə qovluğuna keçin:
+
+```powershell
 cd holberton-chocolate-factory
 ```
 
-### 2. Virtual mühit yaradın və asılılıqları quraşdırın
-
-**Windows (PowerShell):**
+Virtual mühit yaradın və aktivləşdirin:
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-**macOS / Linux:**
+PowerShell aktivləşdirmə məhdudiyyəti (execution policy) varsa, aktivləşdirmə olmadan virtual mühitin Python-u ilə davam edin:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Bu halda aşağıdakı bütün `python ...` əmrlərini `.\.venv\Scripts\python.exe ...` şəklində icra edin.
+
+## 2. macOS və Linux üçün quraşdırma
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### 3. Tətbiqi işə salın
+## 3. Verilənlər bazasının ilkin yaradılması (əsas üsul)
 
-Layihə kökündə:
+Layihə ilk dəfə işə salınarkən **Flask serverindən əvvəl** `seed.py` icra edilməlidir.
 
-```bash
-flask run
-```
-
-Brauzerdə açın: [http://127.0.0.1:5000](http://127.0.0.1:5000)
-
-Gözlənilən nəticə: **Şokolad zavodu platforması** səhifəsi açılır.
-
-`flask run` işləməsə, tətbiqi əl ilə göstərin:
-
-```bash
-flask --app app run
-```
-
-Windows PowerShell-də əlavə olaraq:
+### Windows PowerShell
 
 ```powershell
-$env:FLASK_APP = "app"
-flask run
+$env:SEED_PASSWORD="123456"
+python seed.py
 ```
 
-## Asılılıqlar
+Virtual mühit aktiv deyilsə:
 
-`requirements.txt`: Flask, Flask-Login, python-dotenv.
+```powershell
+$env:SEED_PASSWORD="123456"
+.\.venv\Scripts\python.exe seed.py
+```
+
+### macOS / Linux
+
+```bash
+SEED_PASSWORD="123456" python seed.py
+```
+
+### Bu addım nə edir?
+
+- `seed.py` `docs/*.csv` fayllarını oxuyur.
+- SQLite bazasını (`instance/zavod.db`, və ya `ZAVOD_DB` mühit dəyişəni ilə göstərilən yolu) yaradır.
+- Lazımi cədvəlləri və `stock_balances` görünüşünü (view) yaradır.
+- CSV məlumatlarını bazaya idxal edir.
+- `SEED_PASSWORD` **yalnız yeni yaradılan** test istifadəçiləri üçün ilkin parol təyin edir.
+- `123456` yalnız lokal test məqsədli nümunədir; real mühitdə güclü parol seçin.
+- Parollar bazada açıq mətn kimi saxlanmır, yalnız hash formasında saxlanılır.
+
+### Vacib qeydlər
+
+- İlk quraşdırma üçün ayrıca `manage.py` əməliyyatı məcburi deyil.
+- `SEED_PASSWORD` ilə seed icra edildikdən sonra yeni yaradılan test istifadəçiləri həmin parolla giriş edə bilməlidir.
+- **Təkrar `python seed.py` icrası mövcud istifadəçilərin parollarını avtomatik dəyişmir.** Standart rejim mövcud məlumatları qoruyur, yalnız çatışmayan sətirləri əlavə edir.
+- `seed.py` mövcud sxemin uyğunluğunu yoxlayır; köhnə/uyğunsuz sxemdə xəta verib `--reset` tələb edə bilər.
+- Açıq parol konsola, fayla və ya Git-ə yazılmır.
+
+## 4. Mövcud istifadəçilərin parollarının dəyişdirilməsi
+
+Əgər baza əvvəldən yaradılıbsa və test istifadəçi parolları məlum deyilsə, yalnız CSV-dəki test hesabları üçün parolları yeniləyin:
+
+```powershell
+python manage.py --reset-test-passwords
+```
+
+Virtual mühit aktiv deyilsə:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py --reset-test-passwords
+```
+
+Bu əməliyyat:
+
+- Yalnız `docs/13_istifadeciler.csv` faylındakı test hesablarına tətbiq olunur.
+- Davam etməzdən əvvəl təsdiq tələb edir.
+- Əməliyyatdan əvvəl baza ehtiyat nüsxəsini (`instance/backups/` altında) yaradır.
+- Yeni parolu interaktiv şəkildə soruşur (parol ekranda göstərilmir).
+- Parolları açıq mətn kimi saxlamır; yalnız hash yenilənir.
+
+Ayrıca bir istifadəçinin parolunu dəyişmək üçün:
+
+```powershell
+python manage.py --set-password LOGIN
+```
+
+Bu üsul ilkin quraşdırmanın məcburi hissəsi deyil; mövcud hesablar üçün alternativ parol idarəetmə üsuludur.
+
+## 5. Test istifadəçiləri
+
+Test istifadəçiləri `docs/13_istifadeciler.csv` faylından götürülür. Cari siyahı:
+
+| Login | Ad | Vəzifə/rol | Briqada |
+|---|---|---|---|
+| `admin1` | Aysel Quliyeva | ADMIN (Sistem administratoru) | gunduz |
+| `anb_a` | Orxan Məmmədli | ANBARDAR (Anbardar) | A |
+| `anb_b` | Səbinə Əliyeva | ANBARDAR (Anbardar) | B |
+| `anb_c` | Ramil Vəliyev | ANBARDAR (Anbardar) | C |
+| `anb_d` | Nərgiz Qasımova | ANBARDAR (Anbardar) | D |
+| `avt_a` | Elşən Rəsulov | AVTOMAT (Avtomatika (KİP) mühəndisi) | A |
+| `avt_b` | Kəmalə Hüseynova | AVTOMAT (Avtomatika (KİP) mühəndisi) | B |
+| `avt_c` | Tofiq Əhmədov | AVTOMAT (Avtomatika (KİP) mühəndisi) | C |
+| `avt_d` | Gülnarə İsmayılova | AVTOMAT (Avtomatika (KİP) mühəndisi) | D |
+| `elek_a` | Rəşad Məlikov | ELEKTRIK (Elektrik) | A |
+| `elek_b` | Zəhra Həsənova | ELEKTRIK (Elektrik) | B |
+| `elek_c` | Vüqar Süleymanov | ELEKTRIK (Elektrik) | C |
+| `elek_d` | Aytən Əliyeva | ELEKTRIK (Elektrik) | D |
+| `lab_a` | Nigar Babayeva | LABORANT (Laborant) | A |
+| `mex_a` | Fərid Kərimov | MEXANIK (Mexanik) | A |
+| `mex_b` | Lalə Rzayeva | MEXANIK (Mexanik) | B |
+| `mex_c` | Samir Orucov | MEXANIK (Mexanik) | C |
+| `mex_d` | Sevinc Mustafayeva | MEXANIK (Mexanik) | D |
+| `murad` | Murad Əliyev | BAS_MUH (Baş mühəndis) | gunduz |
+| `oper_a1` | Elvin Həsənov | OPER (Proses operatoru) | A |
+| `oper_a2` | Aysel Məmmədova | OPER (Proses operatoru) | A |
+| `oper_b1` | Nihad Quliyev | OPER (Proses operatoru) | B |
+| `oper_c1` | Rauf İbrahimov | OPER (Proses operatoru) | C |
+| `reis_a` | Tural Hüseynov | NOV_REIS (Növbə rəisi) | A |
+
+İstifadəçilərin faktiki parolları və parol hash-ləri README-də göstərilmir. İlk quraşdırmada login CSV siyahısından, parol isə `SEED_PASSWORD` üçün təyin etdiyiniz dəyərdən istifadə olunur.
+
+## 6. Flask serverinin başladılması
+
+### Windows PowerShell
+
+```powershell
+python -m flask run
+```
+
+Virtual mühit aktiv deyilsə:
+
+```powershell
+.\.venv\Scripts\python.exe -m flask run
+```
+
+### macOS / Linux
+
+```bash
+python -m flask run
+```
+
+Brauzer ünvanı:
+
+- Ana səhifə: `http://127.0.0.1:5000`
+- Giriş səhifəsi: `http://127.0.0.1:5000/login`
+
+Serveri dayandırmaq üçün terminalda `Ctrl+C` istifadə edin.
+
+## 7. Hazırda işlək olan səhifələr
+
+Aktual işlək marşrutlar:
+
+| URL | Metod | Təsvir |
+|---|---|---|
+| `/` | GET | Ana səhifə |
+| `/login` | GET, POST | Giriş |
+| `/logout` | POST | Çıxış (CSRF ilə) |
+| `/plan` | GET | İnteraktiv zavod planı |
+| `/struktur` | GET | Struktur modulu |
+
+### Struktur modulu (`/struktur`)
+
+- Zonalara, qurğulara və komponentlərə baxış.
+- Qısaldılmış kodlarla axtarış.
+- Hər komponent üçün texniki atributlar və əlaqəli ehtiyat hissəsi məlumatları.
+- İcazəli rollar səlahiyyət matrisi ilə idarə olunur.
+
+Hazır olmayan modulların menyu keçidləri (məsələn, növbə, nasazlıq, anbar, jurnal, idarə paneli, istifadəçilər) müvəqqəti gizlədilir. Bu, 404 səhifələrinin qarşısını almaq üçündür; backend səlahiyyət yoxlamasını əvəz etmir.
+
+## 8. Avtomatlaşdırılmış testlər
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Virtual mühit aktiv deyilsə:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Qeyd:
+
+- `tests/test_d4.py` testləri ayrı müvəqqəti SQLite bazasında işləyir; əsas `instance/zavod.db` faylına toxunmur.
+- `tests/test_plan.py` plan modulu üçün Flask test klientindən istifadə edir.
+- Testləri işə salmazdan əvvəl əsas bazaya təsir etməməsi üçün test kodunun müvəqqəti DB yaratdığını yoxlamaq yaxşı təcrübədir; bu repoda D4 testləri bu qaydanı tətbiq edir.
+
+## 9. Verilənlər bazasının sıfırlanması və ehtiyat nüsxə
+
+Standart quraşdırmada reset tələb olunmur. Gündəlik istifadə üçün `python seed.py` kifayətdir.
+
+Bazanı tam sıfırlamaq yalnız ehtiyac olduqda:
+
+```powershell
+python seed.py --reset
+```
+
+Bu əməliyyat:
+
+- Mövcud C6 cədvəllərini silib yenidən yaradır (yalnız layihənin öz sxem obyektlərinə toxunur).
+- Əməliyyatdan əvvəl açıq təsdiq tələb edir.
+- Reset-dən əvvəl mövcud bazanın ehtiyat nüsxəsini yaradır.
+
+Ehtiyat nüsxələr faktiki olaraq baza faylının yanındakı `backups/` qovluğunda saxlanılır (məsələn, `instance/backups/`).
+
+## 10. Windows problemlərinin həlli
+
+### PowerShell skript aktivləşdirmə problemi
+
+Əgər `.venv` aktivləşdirilməsi bloklanırsa, virtual mühitin Python faylını birbaşa istifadə edin:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe seed.py
+.\.venv\Scripts\python.exe -m flask run
+```
+
+### `python` və ya `py` tanınmır
+
+- Python quraşdırıldığını və PATH-ə əlavə olunduğunu yoxlayın.
+- Windows-da `py -3` və ya tam Python yolu ilə yoxlayın.
+
+### Terminalda Azərbaycan hərfləri düzgün görünmür
+
+Proqram UTF-8 ilə işləyir. Windows konsolunda çıxışın düzgün görünməsi üçün lazım olduqda:
+
+```powershell
+$env:PYTHONIOENCODING="utf-8"
+```
+
+Bu parametr seed çıxışında və digər konsol mesajlarında Unicode simvolların göstərilməsinə kömək edir.
+
+## 11. E1 Növbə modulu (backend API)
+
+Bu mərhələdə E1 yalnız backend/API kimi hazırlanıb. E2 frontend (HTML ekranlar) bu tapşırığın hissəsi deyil.
+
+### Faktiki endpointlər
+
+- GET /api/shifts/csrf - login sessiyası üçün CSRF token
+- GET /api/shifts/current - cari növbə
+- POST /api/shifts/open - ilk/cari növbəni açmaq (NOV_REIS)
+- GET /api/shifts/posts - postlar və vəziyyət
+- POST /api/shifts/posts/select - post seçimi
+- GET /api/shifts/checklists/{post_code} - post çeklisti
+- POST /api/shifts/checklists/{post_code} - çeklist cavablarını saxlamaq
+- POST /api/shifts/posts/{post_code}/accept - post qəbulu
+- GET /api/shifts/status - postların vəziyyəti
+- GET /api/shifts/pending-review - baxılmalı problemlər
+- POST /api/shifts/checklists/{check_id}/review - NOV_REIS baxıldı qeydi
+- GET /api/shifts/handover - təhvil məlumatları
+- POST /api/shifts/handover/draft - təhvil qaralaması
+- POST /api/shifts/handover/submit - təhvil vermək
+- POST /api/shifts/handover/accept - təhvili qəbul etmək və yeni növbə açmaq
+- GET /api/shifts/history - növbə tarixçəsi
+- GET /api/shifts/{shift_id} - konkret növbə
+
+### Swagger/OpenAPI
+
+- Swagger UI: http://127.0.0.1:5000/swagger
+- OpenAPI YAML: http://127.0.0.1:5000/openapi/e1.yaml
+
+Swagger UI statik səhifədir, amma API çağırışları real backend-ə gedir. Swagger UI CDN-dən (unpkg.com) yüklənir; internet olmayan mühitdə UI açılmaya bilər, OpenAPI YAML faylı yenə lokal mövcuddur.
+
+### Swagger ilə yoxlama qaydası
+
+1. Serveri başladın: python -m flask run
+2. Brauzerdə /login səhifəsinə daxil olub test istifadəçisi ilə giriş edin (məs.
+ov_reis_a).
+3. Eyni brauzer sessiyasında /swagger açın.
+4. GET /api/shifts/csrf endpointini çağırın və csrf_token alın.
+5. POST sorğularında X-CSRF-Token header-i və ya JSON body-də csrf_token göndərin.
+6. NOV_REIS ilə növbəni açın, OPER ilə çeklist doldurun, NOV_REIS ilə təhvil verin, növbəti NOV_REIS ilə təhvili qəbul edin.
+
+### JSON nümunələri
+
+Növbə açılması:
+
+POST /api/shifts/open
+
+`json
+{
+  \"brigade\": \"A\",
+  \"csrf_token\": \"TOKEN\"
+}
+`
+
+Cavab nümunəsi:
+
+`json
+{
+  \"success\": true,
+  \"message\": \"Növbə açıldı.\",
+  \"data\": {
+    \"shift\": {
+      \"id\": 1,
+      \"brigade\": \"A\",
+      \"supervisor_id\": 2,
+      \"supervisor_login\": \"nov_reis_a\",
+      \"started_at\": \"2026-05-13T08:00:00+04:00\",
+      \"ended_at\": null,
+      \"status\": \"receiving\"
+    }
+  }
+}
+`
+
+Çəklist cavabı nümunəsi:
+
+POST /api/shifts/checklists/P01
+
+`json
+{
+  \"answers\": [
+    {
+      \"item_id\": 1,
+      \"answer\": \"yes\"
+    },
+    {
+      \"item_id\": 2,
+      \"answer\": \"no\",
+      \"note\": \"Avadanlıqda sızma var, operator yoxladı.\",
+      \"action\": \"reported_to_supervisor\"
+    }
+  ],
+  \"csrf_token\": \"TOKEN\"
+}
+`
+
+Təhvil vermə nümunəsi:
+
+POST /api/shifts/handover/submit
+
+`json
+{
+  \"last_product\": \"milk\",
+  \"note\": \"Növbə sakit keçdi.\",
+  \"production\": [
+    { \"product\": \"dark\", \"quantity_kg\": 10 },
+    { \"product\": \"milk\", \"quantity_kg\": 20 },
+    { \"product\": \"white\", \"quantity_kg\": 0 }
+  ],
+  \"downtime_records\": [],
+  \"csrf_token\": \"TOKEN\"
+}
+`
+
+### API yoxlama ardıcıllığı (NOV_REIS / OPER)
+
+1.
+ov_reis_a login -> POST /api/shifts/open (rigade: \"A\").
+2. oper_a1 login -> GET /api/shifts/checklists/P01, sonra POST /api/shifts/checklists/P01.
+3. oper_a1 -> POST /api/shifts/posts/P01/accept.
+4.
+ov_reis_a -> GET /api/shifts/status və GET /api/shifts/pending-review.
+5. Lazım olduqda
+ov_reis_a -> POST /api/shifts/checklists/{check_id}/review.
+6.
+ov_reis_a -> POST /api/shifts/handover/draft (istəyə görə) və POST /api/shifts/handover/submit.
+7.
+ov_reis_b login -> POST /api/shifts/handover/accept (shift_id ilə).
+8. GET /api/shifts/history və GET /api/shifts/{shift_id} ilə nəticəni yoxlayın.
+
+Qeyd: E1 endpointləri JSON API-dir; menyuda ayrıca E2 səhifəsi göstərilmir. /novbe/qebul frontend səhifəsi bu mərhələdə yoxdur.
+
+### E1 testləri
+
+`ash
+python -m unittest tests.test_e1 -v
+`
+
+Tam testlər:
+
+`ash
+python -m unittest discover -s tests -v
+`
+
+## 12. Təhlükəsizlik və Git qaydaları
+
+- `.venv/` GitHub-a göndərilməməlidir.
+- `instance/zavod.db` və digər lokal DB faylları GitHub-a göndərilməməlidir.
+- `instance/backups/` ehtiyat nüsxələri GitHub-a göndərilməməlidir.
+- `.env` və məxfi konfiqurasiya faylları GitHub-a göndərilməməlidir.
+- Parollar və parol hash-ləri README-də və ya commit-lərdə paylaşılmamalıdır.
+- `123456` yalnız lokal test nümunəsidir.
+- `FLASK_DEBUG` yalnız lokal development üçündür (`.flaskenv`).
+- `SECRET_KEY` mühit dəyişəni tətbiqin sessiya/CSRF təhlükəsizliyi üçün istifadə olunur. Müxtəlif mühitlərdə sabit və məxfi dəyər verilməlidir; lokal development/test mühitində əskik olduqda tətbiq müvəqqəti açar yarada bilər.
+- Hər komanda üzvünün lokal verilənlər bazası müstəqil ola bilər; test/parol dəyişiklikləri lokal DB-yə təsir edir.
+
+## Qısa başlanğıc (Windows)
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:SEED_PASSWORD="123456"
+python seed.py
+python -m flask run
+```
