@@ -67,8 +67,9 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     # C7: menyu, vəzifə adı və növbə nişanı üçün şablon dəyişənləri
     from . import sablon
+    from .novbe import aktiv_novbe_nisani
 
-    sablon.qos(app)
+    sablon.qos(app, aktiv_novbe=aktiv_novbe_nisani)
 
     # D3: zavod planı (/plan)
     from .plan import bp as plan_bp
@@ -87,6 +88,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     from .faults import bp as faults_bp
 
     app.register_blueprint(faults_bp)
+    # E2: növbə ekranları (/novbe/...), məlumatı E1-in API-sindən alır
+    from .novbe import bp as novbe_bp
+
+    app.register_blueprint(novbe_bp)
 
     # D4: giriş və çıxış
     from .auth import bp as auth_bp
