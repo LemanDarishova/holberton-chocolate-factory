@@ -24,6 +24,7 @@
 | `app/__init__.py` | iki dəyişiklik, aşağıda |
 | `app/templates/novbe/ekran.html` | bütün ekranlar üçün bir şablon: başlıq, tablar, boş kök və səhifə məlumatı |
 | `app/static/js/novbe.js` | beş ekran; məlumatı yalnız E1-in API-sindən alır |
+| `app/static/js/ortaq.js` | API, DOM və Bakı vaxtı köməkçiləri; E4 ekranları da işlədir (E4 ilə əlavə olunub) |
 | `app/static/css/novbe.css` | ekranların düzülüşü; düymə, çip, cədvəl `main.css`-dəndir (C7) |
 | `tests/test_e2.py` | 19 test |
 | `docs/e2_sekiller/` | 8 şəkil (bölmə 3) |
@@ -65,7 +66,7 @@
 
 - Yuxarıda növbə ardıcıllığı: əvvəlki → cari → növbəti briqada (qrafikə görə).
 - Cədvəl: post, operator, çeklist (Gözləyir / Doldurulur / Qəbul edildi / Problem var), “yox” cavabları tədbiri ilə, vaxt. Başlıqdakı say cədvəllə eynidir: `1/6 post qəbul edilib · 1 problem · 4 gözləyir`.
-- **Baxılmalı:** operator “Növbə rəisinə dedim” və ya “Nasazlıq açıram” seçibsə, bənd burada görünür. “Baxıldı…” rəisin qeydini (ən azı 10 simvol) istəyir. “Nasazlıq aç” düyməsi E4-ün `/nasazliq/yeni` marşrutu yazılan kimi öz-özünə görünəcək.
+- **Baxılmalı:** operator “Növbə rəisinə dedim” və ya “Nasazlıq açıram” seçibsə, bənd burada görünür. “Baxıldı…” rəisin qeydini (ən azı 10 simvol) istəyir. “Nasazlıq aç” bəndin məlumatı ilə dolu nasazlıq formasını açır (E4); nasazlıq açılan bənd bu blokdan çıxır, “Yox” sütununda nasazlığa keçid görünür.
 - Briqadanın texnikləri, “Növbəni təhvil ver →” və “Yenilə”.
 - Sistemdə aktiv növbə yoxdursa (ilk növbə), rəis “Briqada A-nın növbəsini aç” düyməsini görür.
 
@@ -127,7 +128,7 @@ Brauzerdə (Chrome, Playwright) yoxlanıb: yuxarıdakı axın, 1024×768 planşe
 - **Növbəti briqada (B2):** Növbə 1 → 2 və 2 → 3 növbəti hərfə, Növbə 3 → 1 iki hərf sonraya keçir (A, B, C, E, A, B, D…). Bu yalnız göstərilir: E1 təhvili istənilən başqa briqadanın rəisinə qəbul etdirir.
 - **Rəisin “Baxıldı” qeydi:** ən azı 10 simvol (B5 README, qərar 2). E1 3 simvol qəbul edir, ekran 10 istəyir.
 - **Rəqəm bəndində 0:** E1 0-ı “yox” sayır (bölmə 6, №1), ona görə ekran 0 yazılanda qısa izah istəyir və tədbiri “özüm” göndərir. E1 düzələndə bu yer `novbe.js`-də silinir (şərhlə işarələnib).
-- **E4 ilə əlaqə:** `/nasazliq/yeni` və `/nasazliq/<id>` marşrutları yazılan kimi “Nasazlıq aç” düyməsi və nasazlıq kartına keçidlər öz-özünə görünür (`novbe.py`, `YENI_NASAZLIQ_URL`).
+- **E4 ilə əlaqə (qərar 2):** operator “Nasazlıq açıram” deyibsə, “Postu qəbul etdim”dən sonra nasazlıq forması bəndin qeydi ilə dolu açılır; bəndin altında “Nasazlıq kartını aç →”, nasazlıq açılandan sonra “Nasazlıq №… →” görünür. Təhvil ekranlarındakı açıq nasazlıqlar kartlarına keçiddir. Ətraflı: `docs/e4_nasazliq_ekranlari.md`.
 - **Təhlükəsizlik:** ekran HTML sətirləri yığmır, yalnız element və mətn yaradır; səhifəyə verilən JSON-da `<` qaçırılır. Hər ikisi testlə yoxlanır. POST sorğuları E1-in CSRF tokeni ilə gedir; sessiya bitəndə ekran giriş səhifəsinə keçir.
 
 ## 6. E1 üçün qeydlər (T2, T4)

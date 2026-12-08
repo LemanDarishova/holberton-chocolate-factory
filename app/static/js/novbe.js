@@ -8,6 +8,7 @@
  *   tarixce          növbələrin siyahısı
  *   detal            bir növbənin təhvili
  * DOM yalnız createElement və mətn düyünləri ilə qurulur: istifadəçinin yazdığı mətn HTML kimi işləmir.
+ * API, DOM və vaxt köməkçiləri static/js/ortaq.js-dədir (E4 ekranları da onu işlədir).
  */
 (function () {
   "use strict";
@@ -20,165 +21,13 @@
   const ROL = M.rol;
   const BRIQADA = M.briqada;
   const MEN = M.istifadeci_id;
-  const metaEl = document.getElementById("novbe-meta");
-  const mesajEl = el("div", { class: "nv-mesajlar", "aria-live": "polite" });
+  const Z = window.Zavod;
+  const { el, chip, k, mut, fv, bildiris, hisseler, saat, gun, tarix, inputVaxti, indi, vaxtMs, deqiqe, qisaAd, reqemYaz, reqemOxu } = Z;
+  const api = Z.apiYarat("/api/shifts/csrf", M.login_url);
+  const { mesajEl, mesaj, xetaGoster, goster, meta, bosKart, isle } = Z.ekranYarat(kok, document.getElementById("novbe-meta"));
   let qebulEdilenTehvil = null; // rəisin bu səhifədə qəbul etdiyi təhvil (E1 sonra onu göstərmir)
 
-  /* ---------- 1. E1 API ---------- */
-
-  class ApiXetasi extends Error {
-    constructor(status, kod, metn) {
-      super(metn);
-      this.status = status;
-      this.kod = kod;
-    }
-  }
-
-  let csrfToken = null;
-
-  async function csrf() {
-    if (!csrfToken) csrfToken = (await api("GET", "/api/shifts/csrf")).csrf_token;
-    return csrfToken;
-  }
-
-  /** E1 sorğusu: uğurda `data`-nı qaytarır, xətada E1-in mesajı ilə ApiXetasi atır. */
-  async function api(metod, yol, body, tekrar) {
-    const secim = { method: metod, credentials: "same-origin", headers: { Accept: "application/json" } };
-    if (metod !== "GET") {
-      secim.headers["Content-Type"] = "application/json";
-      secim.headers["X-CSRF-Token"] = await csrf();
-      secim.body = JSON.stringify(body || {});
-    }
-    let cavab;
-    try {
-      cavab = await fetch(yol, secim);
-    } catch (e) {
-      throw new ApiXetasi(0, "SEBEKE", "Serverə qoşulmaq olmadı. Şəbəkəni yoxlayıb yenidən cəhd edin.");
-    }
-    if (cavab.status === 401) {
-      location.assign(M.login_url + "?next=" + encodeURIComponent(location.pathname));
-      throw new ApiXetasi(401, "UNAUTHORIZED", "Sessiya bitib, yenidən daxil olun.");
-    }
-    let json = null;
-    try {
-      json = await cavab.json();
-    } catch (e) {
-      json = null;
-    }
-    if (cavab.ok && json && json.success) return json.data || {};
-    const xeta = (json && json.error) || {};
-    if (xeta.code === "CSRF_INVALID" && metod !== "GET" && !tekrar) {
-      csrfToken = null; // sessiya yenilənibsə tokeni bir dəfə təzələ
-      return api(metod, yol, body, true);
-    }
-    throw new ApiXetasi(cavab.status, xeta.code || "HTTP_" + cavab.status,
-      xeta.message || "Gözlənilməz xəta (" + cavab.status + ").");
-  }
-
-  /* ---------- 2. DOM ---------- */
-
-  function el(teq, atr, ...usaqlar) {
-    const e = document.createElement(teq);
-    for (const [ad, deyer] of Object.entries(atr || {})) {
-      if (deyer == null || deyer === false) continue;
-      if (ad === "class") e.className = deyer;
-      else if (ad === "value") e.value = deyer;
-      else if (ad.startsWith("on") && typeof deyer === "function") e.addEventListener(ad.slice(2), deyer);
-      else e.setAttribute(ad, deyer === true ? "" : String(deyer));
-    }
-    for (const u of usaqlar.flat(Infinity)) {
-      if (u == null || u === false || u === "") continue;
-      e.append(u instanceof Node ? u : String(u));
-    }
-    return e;
-  }
-
-  const chip = (metn, sinif) => el("span", { class: "chip " + sinif }, metn);
-  const k = (metn, teq) => el(teq || "h3", { class: "k" }, metn);
-  const mut = (metn, sinif) => el("span", { class: "mut" + (sinif ? " " + sinif : "") }, metn);
-  const fv = (etiket, ...deyer) => el("div", { class: "fv" }, k(etiket), el("span", null, ...deyer));
-  const bildiris = (nov, ...metn) =>
-    el("div", { class: "bildiris bildiris--" + nov, role: nov === "xeta" ? "alert" : null }, ...metn);
-
-  function mesaj(nov, ...metn) {
-    mesajEl.replaceChildren(bildiris(nov, ...metn));
-    mesajEl.scrollIntoView({ block: "nearest" });
-  }
-
-  function xetaGoster(x) {
-    if (x && x.kod === "UNAUTHORIZED") return;
-    if (!(x instanceof ApiXetasi)) console.error(x);
-    mesaj("xeta", (x && x.message) || "Gözlənilməz xəta.");
-  }
-
-  function goster(...parcalar) {
-    kok.replaceChildren(mesajEl, ...parcalar.flat(Infinity).filter(Boolean));
-  }
-
-  function meta(...parcalar) {
-    if (metaEl) metaEl.replaceChildren(...parcalar.flat(Infinity).filter(Boolean));
-  }
-
-  function bosKart(basliq, metn, ...elave) {
-    return el("section", { class: "card nv-bos sutun" }, el("h2", null, basliq),
-      metn ? el("p", { class: "mut" }, metn) : null, ...elave);
-  }
-
-  /** Düymə basılanda: iş bitənə qədər düymə bağlı qalır (iki dəfə göndərilməsin), xəta yuxarıda yazılır. */
-  async function isle(duyme, is) {
-    if (duyme.disabled) return;
-    duyme.disabled = true;
-    duyme.setAttribute("aria-busy", "true");
-    try {
-      await is();
-    } catch (x) {
-      xetaGoster(x);
-    } finally {
-      duyme.disabled = false;
-      duyme.removeAttribute("aria-busy");
-    }
-  }
-
-  /* ---------- 3. Vaxt: hər yerdə Bakı vaxtı ---------- */
-
-  const BAKI_FORMATI = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Baku", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  });
-
-  function hisseler(deyer) {
-    if (!deyer) return null;
-    const s = String(deyer);
-    const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(s);
-    if (m && !/(Z|[+-]\d{2}:?\d{2})$/.test(s)) {
-      // Saat qurşağı yazılmayıb: E1 belə vaxtı Bakı vaxtı sayır, olduğu kimi oxunur
-      return { year: m[1], month: m[2], day: m[3], hour: m[4], minute: m[5] };
-    }
-    const t = new Date(s);
-    if (isNaN(t)) return null;
-    const p = {};
-    for (const x of BAKI_FORMATI.formatToParts(t)) p[x.type] = x.value;
-    return p;
-  }
-
-  const saat = (v) => { const p = hisseler(v); return p ? p.hour + ":" + p.minute : "—"; };
-  const gun = (v) => { const p = hisseler(v); return p ? p.day + "." + p.month : "—"; };
-  const tarix = (v) => { const p = hisseler(v); return p ? p.day + "." + p.month + "." + p.year : "—"; };
-  const inputVaxti = (v) => { const p = hisseler(v); return p ? `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}` : ""; };
-  const indi = () => new Date().toISOString();
-
-  function vaxtMs(v) {
-    const p = hisseler(v);
-    return p ? Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) : null;
-  }
-
-  function deqiqe(bas, son) {
-    const a = vaxtMs(bas);
-    const b = vaxtMs(son);
-    return a == null || b == null ? 0 : Math.max(0, Math.round((b - a) / 60000));
-  }
-
-  /* ---------- 4. Növbə qrafiki (B2, docs/03_novbe_rejimi.md) ---------- */
+  /* ---------- 1. Növbə qrafiki (B2, docs/03_novbe_rejimi.md) ---------- */
 
   const NOVBELER = [
     { no: 1, deq: 7 * 60, saat: "07:00–15:00" },
@@ -204,7 +53,7 @@
     return { briqada: "ABCDE"[(i + (no === 3 ? 2 : 1)) % 5], no: n.no, ad: "Növbə " + n.no, saat: n.saat };
   }
 
-  /* ---------- 5. Adlar ---------- */
+  /* ---------- 2. Adlar ---------- */
 
   const NOVBE_STATUSU = {
     receiving: ["qəbulda", "c-o"], open: ["açıq", "c-ok"], handover_pending: ["təhvildə", "c-b"], closed: ["bağlı", "c-g"],
@@ -222,7 +71,7 @@
     self_resolved: "→ Yalnız yazılır, heç kimə iş düşmür.",
     reported_to_supervisor: "→ Rəisin “Baxılmalı” siyahısına düşür: o, nasazlıq açır və ya “Baxıldı” yazır.",
     fault_reported: M.nasazliq_url
-      ? "→ Post qəbul ediləndən sonra nasazlıq kartını açın; açılmasa, bənd rəisə düşür."
+      ? "→ “Postu qəbul etdim”dən sonra nasazlıq forması açılır; saxlanmasa, bənd rəisə düşür."
       : "→ Bənd rəisin “Baxılmalı” siyahısına düşür, nasazlıq kartı oradan açılır.",
   };
   const NASAZLIQ_STATUSU = {
@@ -235,27 +84,11 @@
   }
   const statusAdi = (s) => (NOVBE_STATUSU[s] || [s || "—"])[0];
 
-  function qisaAd(ad) {
-    const h = String(ad || "").trim().split(/\s+/).filter(Boolean);
-    return h.length < 2 ? h[0] || "" : h[0] + " " + h[h.length - 1][0] + ".";
-  }
-
   // Şəkilçilər: “Briqada A-nın”, “Briqada B-nin”; “Briqada A-ya”, “Briqada B-yə”
   const nin = (b) => b + (b === "A" ? "-nın" : "-nin");
   const ye = (b) => b + (b === "A" ? "-ya" : "-yə");
   const postAdi = (ad) => String(ad || "").replace(/\s+postu$/i, "");
   const zonaYazisi = (z) => String(z || "").split(/\s*[;,]\s*/).filter(Boolean).join(", ");
-
-  function reqemYaz(x) {
-    const n = Number(x);
-    return Number.isFinite(n) ? String(Math.round(n * 100) / 100).replace(".", ",") : "—";
-  }
-
-  /** “42,5” və “42.5” → 42.5; boş və ya səhv → NaN. */
-  function reqemOxu(s) {
-    const t = String(s == null ? "" : s).trim().replace(",", ".");
-    return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
-  }
 
   /** E1 rəqəm cavabı 1-i “yes”, 0-ı “no” kimi qaytarır: rəqəm bəndində geri çeviririk. */
   const reqemCavabi = (a) => (a === "yes" ? "1" : a === "no" ? "0" : a == null ? "" : String(a));
@@ -266,7 +99,28 @@
     return bend.answer_type === "numeric" ? reqemOxu(reqemCavabi(ea.answer)) === 0 : ea.answer === "no";
   }
 
-  /* ---------- 6. Ortaq bloklar ---------- */
+  /* ---------- 3. Ortaq bloklar ---------- */
+
+  /** “Nasazlıq açıram” bəndi üçün doldurulmuş nasazlıq forması (E4, /nasazliq/yeni). */
+  function nasazliqFormuUrl(cavab, postKodu, elave) {
+    const q = new URLSearchParams({ cek: cavab.id, post: postKodu || cavab.post_code || "" });
+    if (cavab.note) q.set("qeyd", cavab.note);
+    for (const [a, d] of Object.entries(elave || {})) q.set(a, d);
+    return M.nasazliq_url + "?" + q.toString();
+  }
+
+  /** Çeklist bəndinin nasazlığı: açılıbsa kartına, açılmayıbsa formaya keçid. Formanı bəndin müəllifi və rəis açır (E4). */
+  function nasazliqKecidi(cavab, postKodu) {
+    if (!cavab) return null;
+    if (cavab.fault_id) {
+      return M.nasazliq_kart_url
+        ? el("a", { href: M.nasazliq_kart_url + cavab.fault_id }, `Nasazlıq №${cavab.fault_id} →`)
+        : mut(`Nasazlıq №${cavab.fault_id}`, "sm");
+    }
+    if (cavab.action !== "fault_reported" || !M.nasazliq_url) return null;
+    if (cavab.user_id !== MEN && ROL !== "NOV_REIS") return null;
+    return el("a", { href: nasazliqFormuUrl(cavab, postKodu) }, "Nasazlıq kartını aç →");
+  }
 
   function aktivBaskaBriqada() {
     const a = M.aktiv;
@@ -364,7 +218,7 @@
 
   const tehvilQeyd = (h) => fv("Növbəti növbəyə qeyd", el("span", { class: "nv-qeyd-metn" }, h.note || "—"));
 
-  /* ---------- 7. EK03-B · Operator: post seçimi və çeklist ---------- */
+  /* ---------- 4. EK03-B · Operator: post seçimi və çeklist ---------- */
 
   async function ceklistEkrani() {
     let cari;
@@ -505,6 +359,8 @@
       } else {
         panelYenile(v, qutu);
       }
+      const kecid = nasazliqKecidi(v.ea, post.code);
+      if (kecid) qutu.append(el("div", { class: "nv-nasazliq-kecid" }, kecid));
       return qutu;
     }
 
@@ -652,8 +508,17 @@
       const kod = encodeURIComponent(post.code);
       if (answers.length) await api("POST", `/api/shifts/checklists/${kod}`, { answers });
       await api("POST", `/api/shifts/posts/${kod}/accept`, {});
+      if (nasazliqVar && M.nasazliq_url) {
+        // Qərar 2: “Nasazlıq açıram” deyilibsə, post qəbul ediləndən sonra doldurulmuş nasazlıq forması açılır
+        const teze = await api("GET", `/api/shifts/checklists/${kod}`);
+        const ilk = teze.items.map((b) => b.existing_answer)
+          .find((ea) => ea && ea.user_id === MEN && ea.action === "fault_reported" && !ea.fault_id);
+        if (ilk) {
+          location.assign(nasazliqFormuUrl(ilk, post.code, { qebul: post.code }));
+          return;
+        }
+      }
       mesaj("ugur", `${post.code} qəbul edildi · ${saat(indi())}.`,
-        nasazliqVar && M.nasazliq_url ? [" ", el("a", { href: M.nasazliq_url }, "Nasazlıq kartını aç")] : null,
         nasazliqVar && !M.nasazliq_url ? " “Nasazlıq açıram” bəndi rəisin “Baxılmalı” siyahısına düşdü." : null);
       await ceklistEkrani();
     }));
@@ -670,7 +535,7 @@
     return kart;
   }
 
-  /* ---------- 8. EK03-A · Növbə rəisi: təhvili qəbul, növbə paneli ---------- */
+  /* ---------- 5. EK03-A · Növbə rəisi: təhvili qəbul, növbə paneli ---------- */
 
   async function panelEkrani() {
     let cari;
@@ -803,7 +668,8 @@
         el("td", null, veziyyet),
         el("td", null, yoxlar.length
           ? yoxlar.map((b) => el("div", { class: "nv-yox-qisa" }, b.existing_answer.note || "—", el("br"),
-            mut(b.answer_type === "numeric" ? `${b.item_text}: 0 ${b.unit || ""}`.trim() : TEDBIR[b.existing_answer.action] || "", "sm")))
+            mut(b.answer_type === "numeric" ? `${b.item_text}: 0 ${b.unit || ""}`.trim() : TEDBIR[b.existing_answer.action] || "", "sm"),
+            b.existing_answer.fault_id ? [" · ", nasazliqKecidi(b.existing_answer, post.code)] : null))
           : "—"),
         el("td", null, st.is_complete && son ? saat(son) : "—"));
     });
@@ -837,7 +703,7 @@
     if (!aktiv) return qutu;
     const ac = el("button", { type: "button", class: "btn" }, "Baxıldı…");
     const duymeler = el("div", { class: "setir" },
-      M.nasazliq_url ? el("a", { class: "btn p", href: M.nasazliq_url }, "Nasazlıq aç") : null, ac);
+      M.nasazliq_url ? el("a", { class: "btn p", href: nasazliqFormuUrl(g, g.post_code) }, "Nasazlıq aç") : null, ac);
     ac.addEventListener("click", () => {
       const id = "baxildi-" + g.id;
       const ta = el("textarea", { class: "inp", id, rows: "2", maxlength: "500", placeholder: "məs. ələk torunu dəyişdik, işləyir" });
@@ -868,7 +734,7 @@
     return qutu;
   }
 
-  /* ---------- 9. EK04 · Növbə təhvili ---------- */
+  /* ---------- 6. EK04 · Növbə təhvili ---------- */
 
   async function tehvilEkrani(tezeVerildi) {
     let tv;
@@ -1150,7 +1016,7 @@
       tesdiqYeri);
   }
 
-  /* ---------- 10. Tarixçə ---------- */
+  /* ---------- 7. Tarixçə ---------- */
 
   async function tarixceEkrani() {
     meta(mut(ROL === "BAS_MUH" ? "Bütün briqadalar" : `Briqada ${BRIQADA}`));
@@ -1213,7 +1079,7 @@
       tv.pending_review_items.length ? el("section", { class: "card sutun nv-sag" }, problemBloku(tv.pending_review_items)) : null));
   }
 
-  /* ---------- 11. Başlanğıc ---------- */
+  /* ---------- 8. Başlanğıc ---------- */
 
   const EKRANLAR = {
     ceklist: ceklistEkrani, panel: panelEkrani, tehvil: () => tehvilEkrani(), tarixce: tarixceEkrani, detal: detalEkrani,
