@@ -53,6 +53,9 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(plan_bp)
 
+    from .struktur import bp as struktur_bp
+    app.register_blueprint(struktur_bp)
+
     # D4: giriş və çıxış
     from .auth import bp as auth_bp
 
