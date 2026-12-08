@@ -84,6 +84,10 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(shifts_bp)
 
+    # E4: nasazlıq backend API
+    from .faults import bp as faults_bp
+
+    app.register_blueprint(faults_bp)
     # E2: növbə ekranları (/novbe/...), məlumatı E1-in API-sindən alır
     from .novbe import bp as novbe_bp
 
