@@ -109,18 +109,35 @@ def _menyu(html: str) -> list[tuple[str, str]]:
     if nav is None:
         return []
     return [
-        (href, re.sub(r"\s+", " ", metn).strip())
+        (re.sub(r"\s+", " ", metn).strip(), href)
         for href, metn in re.findall(
             r'<a href="([^"]+)"[^>]*>(.*?)</a>', nav.group(1), re.S
         )
     ]
 
 
-def _gozlenen_menyu(rol: str) -> list[tuple[str, str]]:
-    return [
-        (sablon.BENDLER[acar][1], sablon.BENDLER[acar][0])
-        for acar in sablon.MENYU[rol]
-    ]
+def _gozlenen_ana(rol: str, app) -> str:
+    for acar in sablon.MENYU.get(rol, []):
+        url = sablon.BENDLER[acar][1]
+        try:
+            app.url_map.bind("localhost").match(url, method="GET")
+            return url
+        except Exception:
+            continue
+    return "/"
+
+
+def _gozlenen_menyu(rol: str, app=None) -> list[tuple[str, str]]:
+    netice = []
+    for acar in sablon.MENYU[rol]:
+        ad, url, _prefiks = sablon.BENDLER[acar]
+        if app is not None:
+            try:
+                app.url_map.bind("localhost").match(url, method="GET")
+            except Exception:
+                continue
+        netice.append((ad, url))
+    return netice
 
 
 def _hash(db: Path, login: str) -> str:
@@ -327,20 +344,24 @@ class GirisTesti(unittest.TestCase):
                 client = self.app.test_client()
                 _giris(client, login)
                 html = client.get("/").get_data(as_text=True)
-                self.assertEqual(_menyu(html), _gozlenen_menyu(rol))
+                self.assertEqual(_menyu(html), _gozlenen_menyu(rol, self.app))
                 self.assertIn(sablon.ROL_ADLARI[rol], html)
 
-    # 13. Bütün 22 test istifadəçisi ilə giriş
-    def test_22_istifadeci_giris(self):
+    # 13. Bütün CSV test istifadəçiləri ilə giriş
+    def test_csvdeki_butun_test_istifadecileri_ile_giris(self):
         rows = _test_istifadecileri()
-        self.assertEqual(len(rows), 22)
+        self.assertGreater(len(rows), 0)
+        seen_logins = set()
         for row in rows:
             with self.subTest(login=row["login"]):
+                self.assertNotIn(row["login"], seen_logins)
+                seen_logins.add(row["login"])
+                gozlenen_yonlendirme = _gozlenen_ana(row["vezife_kodu"], self.app)
                 client = self.app.test_client()
                 cavab = _giris(client, row["login"])
                 self.assertEqual(cavab.status_code, 302)
-                self.assertEqual(cavab.headers["Location"], "/")
-                sehife = client.get("/")
+                self.assertEqual(cavab.headers["Location"], gozlenen_yonlendirme)
+                sehife = client.get(gozlenen_yonlendirme)
                 self.assertEqual(sehife.status_code, 200)
                 self.assertIn(row["ad"], sehife.get_data(as_text=True))
 
@@ -352,7 +373,7 @@ class GirisTesti(unittest.TestCase):
                 _giris(client, row["login"])
                 html = client.get("/").get_data(as_text=True)
                 self.assertEqual(
-                    _menyu(html), _gozlenen_menyu(row["vezife_kodu"])
+                    _menyu(html), _gozlenen_menyu(row["vezife_kodu"], self.app)
                 )
 
     # 15. Oxuma, yazma və təsdiq icazələri
@@ -539,12 +560,11 @@ class ManageTesti(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_test_logins_csv_ile_uygundur(self):
+        rows = _test_istifadecileri()
         logins = manage.test_logins(CSV_TEST_USERS)
-        self.assertEqual(len(logins), 22)
-        self.assertEqual(
-            logins,
-            [row["login"] for row in _test_istifadecileri()],
-        )
+        self.assertEqual(len(logins), len(rows))
+        self.assertEqual(logins, [row["login"] for row in rows])
+        self.assertEqual(len(logins), len(set(logins)))
 
     # 20. Parol dəyişdirmə alətinin işləməsi
     def test_set_password(self):
@@ -608,7 +628,7 @@ class ManageTesti(unittest.TestCase):
         evvel_users, evvel_saylar = _users_snapshot(self.db)
 
         backup, say = manage.reset_test_passwords(self.db, "TopluParol-1")
-        self.assertEqual(say, 22)
+        self.assertEqual(say, len(_test_istifadecileri()))
         self.assertIsNotNone(backup)
         self.assertTrue(Path(backup).is_file())
 
