@@ -22,8 +22,6 @@
 
 /* ---------- Ekranın gövdəsi ---------- */
 .nv { display: flex; flex-direction: column; gap: 16px; }
-.nv-mesajlar { display: flex; flex-direction: column; gap: 8px; }
-.nv-mesajlar:empty { display: none; }
 
 .nv-iki { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .nv-iki > * { min-width: 0; }
@@ -81,6 +79,7 @@ a.post.on, a.post.on:hover { color: #fff; }
 .nv-vahid { flex: none; width: 44px; }
 .nv-kilid { display: inline-flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px; }
 .nv-kilid-qeyd { padding: 0 0 8px 34px; border-bottom: 1px solid var(--xett-acig); color: var(--zeif); font-size: 13px; }
+.nv-nasazliq-kecid { padding: 2px 0 8px 34px; font-size: 14px; font-weight: 600; }
 
 .nv-yox { display: flex; flex-direction: column; gap: 6px; padding: 0 0 10px 34px; border-bottom: 1px solid var(--xett-acig); }
 .nv-yox-etiket { font-size: 13px; font-weight: 600; color: var(--qirmizi); }

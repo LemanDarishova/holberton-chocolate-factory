@@ -88,6 +88,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     from .faults import bp as faults_bp
 
     app.register_blueprint(faults_bp)
+
+    # E4: nasazlıq ekranları (/nasazliq/...), məlumatı E4-ün API-sindən alır
+    from .nasazliq import bp as nasazliq_bp
+
+    app.register_blueprint(nasazliq_bp)
+
     # E2: növbə ekranları (/novbe/...), məlumatı E1-in API-sindən alır
     from .novbe import bp as novbe_bp
 

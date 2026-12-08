@@ -26,4 +26,7 @@
 <noscript><div class="bildiris bildiris--xeta">Bu səhifə JavaScript ilə işləyir. Brauzerdə JavaScript-i yandırın.</div></noscript>
 <script type="application/json" id="novbe-melumat">{{ melumat|tojson }}</script>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/novbe.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/novbe.js') }}" defer></script>
+{% endblock %}

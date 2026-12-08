@@ -300,6 +300,12 @@ textarea.inp { min-height: 72px; resize: vertical; }
 .logo--boyuk { width: 48px; height: 48px; border-radius: 12px; background: var(--tund); font-size: 18px; }
 .giris .inp { min-height: 48px; font-size: 16px; }
 
+/* E2, E4 ekranlarının ortaq hissələri (static/js/ortaq.js yaradır) */
+.mesajlar { display: flex; flex-direction: column; gap: 8px; }
+.mesajlar:empty { display: none; }
+.bos-kart { max-width: 760px; }
+.bos-kart p { margin-top: 4px; }
+
 /* ---------- 8. Ekrana xas hissələr (eskizlərdən olduğu kimi) ---------- */
 /* EK06B: icra addımları */
 .st { flex: 1; display: flex; gap: 10px; align-items: flex-start; }
