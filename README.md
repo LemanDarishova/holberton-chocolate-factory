@@ -723,3 +723,114 @@ F4 dashboard (`/idare`, T1-modulu) `GET /api/alerts` çağırır və xəbərdarl
 
 - `tests/test_f2.py`: 35 test, tümü ugurlu.
 - Reqressiya testleri (E1: 51, E4: 72, F1: 22) ugurlu qorunub.
+
+## F4 — İdarə Paneli (Baş Mühəndis)
+
+F4, E1 (növbə), E4 (nasazlıq), E6 (anbar) və F2 (xəbərdarlıq) modüllərinin üstündə qurulmuş, read-only idarə panelidir. Yeni DB cədvəli yaratmır və heç bir cədvəli dəyişdirmir.
+
+### Məqsəd
+
+Baş mühəndisə zavodun cari əməliyyat vəziyyyyətini bir səhifədə göstərmək: aktiv növbələr, açıq nasazlıqlar (kritikliyə görə), zonalar üzrə dayanma, anbar xəbərdarlıqları və qayda əsaslı xəbərdarlıqlar.
+
+### Dashboard URL-si
+
+`/idare` — yalnız `BAS_MUH` və `NOV_REIS` rolları görür.
+
+### API endpointi
+
+`GET /api/dashboard` — JSON müqaviləsi `{success, message, data}` standartına uyğundur. Rol səlahiyyətinə görə filtirləşdirilir. Read-only, DB dəyişmir.
+
+- Anonim istifadəçi: **401**
+- İcazəsiz rol: **403**
+- Boş nəticə: **200** və boş panellər
+
+### Beş əsas panel
+
+1. **Növbədəkilər:**aktiv növbə, briqada, rəis, başlama vaxtı, status, faktiki qeyd edilmiş heyət.
+2. **Açıq nasazlıqlar:**kritikliyə görə (A → B → C), qurğu, zona, status, cavabdeh, açılma vaxtı, nasazlıq kartına keçid.
+3. **Zonalar üzrə dayanma:**aktiv dayanmalı nasazlıqlar və son 24 saatda bağlanmış nasazlıqların dayanma cəmi.
+4. **Anbar xəbərdarlıqları:**`qaliq < min_qaliq` olan ehtiyat hissələri (`stock_balances` view).
+5. **Qayda əsaslı xəbərdarlıqlar:**F2 (`/api/alerts`) — təkrarlanan nasazlıq, aşağı anbar qalığı, gecikən təhvil.
+
+### Səlahiyyətlər
+
+| Rol | Gördüyü panel |
+|-----|--------------|
+| BAS_MUH | Bütün paneller |
+| NOV_REIS | Bütün paneller (faktiki səlahiyyətlərinə uyğun məhdudlaşdırıldı) |
+| Digər rollar | Yox (403) |
+
+NOV_REIS low_stock məlumatını görməz (F2 rule_low_stock Hüququ ilə eyni).
+
+### F2 inteqrasiyası
+
+Dashboard `get_alerts()` servis funksiyasından F2 xəbərdarlıqlarını alır. `config/alerts.json` hədləri `proposed` statusundayır — UI-də aydın qeyd kimi göstərilir.
+
+### Dayanma və növbə məlumatlarının məhdudiyyətləri
+
+- Planlaşdırılmış növbə bitmə vaxtı cədvələ yazılmır; `baslama + 8 saat` texniki fərziyyə kimi hesablanır (docs/03_novbe_rejimi.md).
+- Dayanma göstəricisi "Son 24 saatda bağlanmış nasazlıqlar üzrə qeydə alınan dayanma dəqiqələrinin cəmi"dir; eyni vaxtda baş verən nasazlıqlar üst-üstə düşə bilər.
+- Aktiv nasazlıq üçün uydurma dayanma müddəti hesablanmır.
+
+### Faktiki heyətin hesablanma üsulu
+
+Aktiv növbə zamanı, `shift_checks` cədvəlində 해당 shift_id ilə bağlı unikal `user_id` olan işləyicilər "Növbədə iştirakı qeyd edilmiş heyət" kimi göstərilir. Sadəcə `users.active=1` və `briqada` uygunluğu faktiki iştirakı təsdiqləməz.
+
+İki zeigtər tutulur:
+- **on_duty_staff_count:** Faktiki qatıldığını qaydתו yaramış işçilərin sayı (`shift_checks` cədvəlindən).
+- **scheduled_staff_count:** Eyni briqadadakı bütün active işçilərin sayı (`users` cədvəlindən).
+
+Növbə rəisinin iştirakı ayrıca `active_shift.supervisor_on_duty` bayrağı ilə göstərilir.
+
+Planlaşdırılmış heyət və qeydə alınmış heyət fərqli göstəricilərdə saxlanılır; birbirinə karışdırılmamalıdır.
+
+### Canlı yeniləmə
+
+Dashboard 30 saniyəlik polling ilə yenilənir. Brauzer sekmesi gizlədildikdə polling dayanır, aktiv olduqda yenənə yenilir. Məlapa "Yenilə" düyməsi də var.
+
+### Swagger
+
+`docs/openapi/f4.yaml` Swagger təbəvəsində "Dashboard (F4)" tanımları ilə əlavə edilmişdir (7-cü definition).
+
+### Test nəticələri
+
+- `tests/test_f4.py`: 43 test, tümü ugurlu.
+- Reqressiya testleri (F2: 35, F1: 22, E4: 72, E1: 51) ugurlu qorunub.
+- Cəmi: 223 test, hepsi ugurlu.
+
+## Aktual layihə vəziyyəti
+
+### Implementasiya edilmiş modullar
+
+Aşağıdakı tapşırıqların backend implementasiyası repository-də hazırdır və testdən gözənmişdir:
+
+| Tapşırıq | Sahibi | Endpoint / Marşrut | Status |
+|----------|--------|-------------------|--------|
+| B4 — Repo və Flask skeleti | T4 | `app/` skeleton, `requirements.txt` | Tamam |
+| C6 — Baza sxemi və CSV idxalı | T4 | `app/models.py`, `seed.py` | Tamam |
+| D4 — Giriş və rollar | T4 | `app/auth.py` (`/login`, `/logout`) | Tamam |
+| E1 — Növbə backend-i | T4 | `app/shifts.py` (`/api/shifts/*`) | Tamam |
+| E4 — Nasazlıq modulu | T4 | `app/faults.py` (`/api/faults/*`) | Tamam |
+| E6 — Anbar hərəkətləri | T3 | `app/stock.py` (`/api/stock/*`), `app/anbar.py` | Tamam |
+| F1 — AI oxşar nasazlıq | T5/T4 | `app/f1.py` (`/api/faults/{id}/similar`) | Tamam |
+| F2 — Qayda əsaslı xəbərdarlıqlar | T4 | `app/f2.py` (`/api/alerts`) | Tamam |
+| F4 — İdarə paneli | T1 (T4 tərəfindən icra) | `app/idare.py` (`/idare`, `/api/dashboard`) | Tamam |
+
+### Açık məsələlər (aqli iş)
+
+Aşağıdakı məsələlər implementasiyadan sonra cari repository-də qalıb durmuşdır:
+
+1. **F2 hədlərinin qrup təsdiqi:** `config/alerts.json` faylındaki hədlər (`repeating_fault.window_days=7`, `repeating_fault.min_count=3`, `overdue_handover.grace_minutes=30`) `proposed` statusundaydır — qrup tərəfindən hələ yazılı şəkildə təsdiqlənməyib.
+2. **F1 keyfiyyət qiymətləndirilməsi:** F1 AI modulu (10 nümunə üzərində) qrup tərəfindən keyfiyyət qiymətləndirilməyib — bu əməliyyatmə aktiv edilmişdir.
+3. **E1 loader problemi:** `tests/test_e1_shifts.py` faylında `from app.models import connect, init_db` sətiri `app/models.py`-də olmayan `init_db` funksiyasını istifadə edər — bu loader probleminə səbəb olur. Bu problem F2 və F4 implementasiyasından unabhängigdur və ayrıcle-dilməsi tələb olunur.
+
+### Test nəticələri (son aktual())
+
+| Test faylı | Sayı | Nəticə |
+|------------|------|--------|
+| `tests/test_e1.py` | 51 | 51/51 ugurlu |
+| `tests/test_e4_api.py` | 72 | 72/72 ugurlu |
+| `tests/test_f1.py` | 22 | 22/22 ugurlu |
+| `tests/test_f2.py` | 35 | 35/35 ugurlu |
+| `tests/test_f4.py` | 43 | 43/43 ugurlu |
+| **Cəmi** | **223** | **223/223 ugurlu** |

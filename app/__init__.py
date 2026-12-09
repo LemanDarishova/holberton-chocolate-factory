@@ -126,6 +126,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(novbe_bp)
 
+    # F4: idarə paneli (/idare, /api/dashboard)
+    from .idare import bp as idare_bp
+
+    app.register_blueprint(idare_bp)
+
     # D4: giriş və çıxış
     from .auth import bp as auth_bp
 
