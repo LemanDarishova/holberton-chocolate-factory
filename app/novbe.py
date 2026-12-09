@@ -27,6 +27,8 @@ from datetime import datetime
 from flask import Blueprint, abort, current_app, redirect, render_template, url_for
 from flask_login import current_user
 
+from ai import llm
+
 from .models import connect
 from .selahiyyet import icaze_var, selahiyyet_lazim
 
@@ -43,6 +45,7 @@ TEXNIK_ADLARI = {"MEXANIK": "mexanik", "ELEKTRIK": "elektrik", "AVTOMAT": "avtom
 # E4 marşrutları yazılanda ekranlarda "Nasazlıq aç" düyməsi və nasazlıq kartına keçid öz-özünə görünür
 YENI_NASAZLIQ_URL = "/nasazliq/yeni"  # EK06-A
 NASAZLIQ_KARTI_URL = "/nasazliq/"     # EK06-B: /nasazliq/<id>
+XULASE_URL = "/api/shifts/summary"   # F3: AI xülasə (app/xulase.py)
 
 
 def novbe_pencere(baslama):
@@ -129,9 +132,9 @@ def _heyet():
     return netice
 
 
-def _marsrut_var(url):
+def _marsrut_var(url, metod="GET"):
     try:
-        current_app.url_map.bind("localhost").match(url, method="GET")
+        current_app.url_map.bind("localhost").match(url, method=metod)
         return True
     except Exception:
         return False
@@ -151,6 +154,8 @@ def _sehife(ekran, basliq, tab, **elave):
         "login_url": url_for("auth.login"),
         "nasazliq_url": YENI_NASAZLIQ_URL if _marsrut_var(YENI_NASAZLIQ_URL) else "",
         "nasazliq_kart_url": NASAZLIQ_KARTI_URL if _marsrut_var(NASAZLIQ_KARTI_URL + "1") else "",
+        # F3 (seçimli): təhvildə “AI xülasə hazırla” yalnız API açarı varsa və marşrut yazılıbsa görünür
+        "ai_xulase": (llm.konfiqurasiya() if _marsrut_var(XULASE_URL, "POST") else None) if ekran == "tehvil" else None,
         # API başqa briqadanın növbəsini göstərməyəndə (403) ekran nə baş verdiyini buradan yazır.
         "aktiv": {
             "briqada": aktiv["briqada"],

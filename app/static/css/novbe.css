@@ -138,3 +138,12 @@ a.post.on, a.post.on:hover { color: #fff; }
 
 /* ---------- Tarixçə ---------- */
 .nv-tarixce tbody tr:hover { background: #faf8f4; }
+
+/* ---------- F3 · AI xülasə (EK04, seçimli) ---------- */
+.nv-ai-ic { gap: 10px; }
+.nv-ai-bendler { display: flex; flex-direction: column; gap: 12px; margin: 0; padding-left: 20px; }
+.nv-ai-bend { gap: 6px; }
+.nv-ai-menbeler { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nv-ai-menbeler .btn.s { margin-left: auto; }
+.nv-ai-menbe { text-decoration: none; }
+.nv-ai-menbe:hover { color: var(--esas); box-shadow: inset 0 0 0 1px var(--esas); }

@@ -111,6 +111,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(nasazliq_bp)
 
+    # F3: növbə xülasəsi (LLM, seçimli): /api/shifts/summary; açar yoxdursa 503, düymə görünmür
+    from .xulase import bp as xulase_bp
+
+    app.register_blueprint(xulase_bp)
+
     # E2: növbə ekranları (/novbe/...), məlumatı E1-in API-sindən alır
     from .novbe import bp as novbe_bp
 
