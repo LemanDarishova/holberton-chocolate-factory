@@ -1,75 +1,83 @@
 """F1 · AI: oxşar nasazlıq axtarışı.
 
 scikit-learn TfidfVectorizer + cosine_similarity istifadə edərək
-geçmiş bağlı nasazlıqlardan ən oxşar 3-ünü tapır.
+keçmiş bağlı nasazlıqlardan ən oxşar 3-ünü tapır.
 
 Məhdudiyyətlər:
 - Yalnız bağlanmış (status='baglandi') nasazlıqlar namizəd ola bilər.
 - Sorğulanan nasazlıq özü nəticələrdən çıxarılır.
 - Oxşarlıq balı 0–1 arasında olmalıdır.
-- Sıfır oxşarlığa malik əlaqəsiz nəticələr qaytarılmur.
+- Oxşarlığı MIN_OXSARLIQ-dan aşağı olan (əlaqəsiz) nəticələr qaytarılmır.
 - Nəticələr oxşarlığa görə azalan, sonra ID artan sıra ilə (deterministik).
 - 3-dən az uyğun nasazlıq varsa, mövcud nəticələr qaytarılır.
 - Boş məlumat bazasında xəta yaranmasın.
 - Azərbaycan dilində Unicode mətn düzgün emal edilir.
 - Heç bir xarici AI API, internet və API açarı tələb olunmur.
 
+Mətn necə müqayisə olunur (T5):
+- Azərbaycan hərfləri latın qarşılığına salınır (ə→e, ı→i, ö→o, ü→u, ş→s, ç→c, ğ→g)
+  və mətn kiçik hərflə yazılır. Operator “sürüşür”, keçmiş qeyd “surusur” yazsa da, eyni sözdür.
+- Söz yox, 3–5 simvolluq hissələr (char_wb n-qram) müqayisə olunur. Azərbaycan dilində
+  şəkilçi çoxdur: “reduktordan”, “reduktorunun”, “reduktorundan” eyni kökü paylaşır.
+- Qurğu tipi mətnə əlavə olunur, amma qısa olduğu üçün təsviri üstələmir.
+
 Qeyd: scikit-learn lazy import edilir. Modul scikit-learn olmadan da
- yüklenə bilər; ``find_similar_faults`` çağırıldığında scikit-learn
- tələb olunur.
+yüklənə bilər; ``find_similar_faults`` çağırılanda scikit-learn tələb olunur.
 """
 
 from __future__ import annotations
 
 import re
 
+# Bundan aşağı oxşarlıq təsadüfi üst-üstə düşmədir (ümumi 3-5 simvolluq hissələr), göstərilmir.
+MIN_OXSARLIQ = 0.1
+
+_HERFLER = str.maketrans({
+    "ə": "e", "ı": "i", "ö": "o", "ü": "u", "ş": "s", "ç": "c", "ğ": "g",
+    "Ə": "e", "I": "i", "İ": "i", "Ö": "o", "Ü": "u", "Ş": "s", "Ç": "c", "Ğ": "g",
+})
+
 
 def _lazy_import_sklearn():
-    """scikit-learn modüllerini lazy şəkildə yükləyir."""
+    """scikit-learn modullarını lazy şəkildə yükləyir."""
     try:
         from sklearn.feature_extraction.text import TfidfVectorizer
         from sklearn.metrics.pairwise import cosine_similarity
         return TfidfVectorizer, cosine_similarity
     except ImportError as exc:
         raise ImportError(
-            "scikit-learn tapılmadı. F1 AI modulu üçün "
-            "scikit-learn>=1.3.0 quraşdırılmalıdır. "
-            "requirements.txt-də squir_html_directory). "
-            "Xəta: " + str(exc)
+            "scikit-learn tapılmadı. F1 AI modulu üçün scikit-learn>=1.3.0 lazımdır: "
+            "python -m pip install -r requirements.txt. Xəta: " + str(exc)
         ) from exc
 
 
 def _normalize_text(text: str) -> str:
-    """TF-IDF öncə mətni normalize eder.
+    """TF-IDF-dən əvvəl mətni normallaşdırır.
 
     - [E7-NUMUNE] markerini təmizlə.
-    - (#1), (#2) kimi nümunə sıra nömrələrini təmizlə.
-    - Azərbaycan hərflərini qoru.
-    - Orijinal DB məlumatını və API cavabını dəyişmür.
+    - (1), (#1) kimi nümunə sıra nömrələrini təmizlə.
+    - Azərbaycan hərflərini latın qarşılığına sal, kiçik hərflə yaz.
+    - Orijinal DB məlumatını və API cavabını dəyişmir.
     """
     if not text:
         return ""
-    # [E7-NUMUNE] markerini sil
     text = text.replace("[E7-NUMUNE]", "")
-    # (#1), (#2) və s. sıra nömrələrini sil
-    text = re.sub(r"\(\d+\)", "", text)
-    # Fazlası boşluqları bir boşluğa çevir
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    text = re.sub(r"\(#?\d+\)", "", text)
+    text = text.translate(_HERFLER).lower()
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _build_corpus(faults: list[dict]) -> tuple[list[str], list[int]]:
-    """Nasazlıq siyahısından mətin korpusunu və ID siyahısını hazırlayır.
+    """Nasazlıq siyahısından mətn korpusunu və ID siyahısını hazırlayır.
 
-    Hər nasazlıq üçün təsvir və qurğu tipi birləşdirilərek bir mətin yaradılır.
+    Hər nasazlıq üçün təsvir və qurğu tipi birləşdirilərək bir mətn yaradılır.
     """
     texts: list[str] = []
     ids: list[int] = []
     for f in faults:
         description = _normalize_text(f.get("description") or "")
         equipment_type = _normalize_text(f.get("equipment_type") or "")
-        text = (description + " " + equipment_type).strip()
-        texts.append(text)
+        texts.append((description + " " + equipment_type).strip())
         ids.append(f["id"])
     return texts, ids
 
@@ -79,57 +87,45 @@ def find_similar_faults(
     candidate_faults: list[dict],
     max_results: int = 3,
 ) -> list[dict]:
-    """query_fault-ə ən oxşar candidate_faults-lardan max_results ədədə tapır.
+    """query_fault-a ən oxşar candidate_faults-dan max_results qədərini tapır.
 
     Parametrlər:
-        query_fault: Sorğulanan nasazlığın pública görünüşi.
+        query_fault: Sorğulanan nasazlığın public görünüşü.
         candidate_faults: Namizəd bağlı nasazlıqların siyahısı.
         max_results: Maksimum nəticə sayı (default 3).
 
     Qaytarır:
-        Oxşarlıq sırası ilə sıralanmış sözlük siyahısı. Hər element candidate
-        faultun sahələrinə əlavə ``similarity`` (float, 0–1) sahəsini ehtiva edir.
+        Oxşarlıq sırası ilə sıralanmış lüğət siyahısı. Hər element candidate
+        nasazlığın sahələrinə əlavə ``similarity`` (float, 0–1) sahəsini ehtiva edir.
     """
     TfidfVectorizer, cosine_similarity = _lazy_import_sklearn()
 
     query_id = query_fault["id"]
-
-    # Sorğulanan nasazlığı candidate-lardan çıxar
     candidates = [f for f in candidate_faults if f["id"] != query_id]
-
     if not candidates:
         return []
 
-    # Bütün mətinlər boşdursa heç bir nəticə yoxdur
-    all_faults = [query_fault] + candidates
-    texts, _ids = _build_corpus(all_faults)
-
-    if not any(t.strip() for t in texts):
+    texts, _ids = _build_corpus([query_fault] + candidates)
+    if not texts[0] or not any(texts[1:]):
         return []
 
     try:
-        vectorizer = TfidfVectorizer()
+        vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True)
         tfidf_matrix = vectorizer.fit_transform(texts)
     except ValueError:
-        # Heç bir term tapılmadıqda (bütün mətinlər boşdursa)
+        # Heç bir n-qram tapılmadı (mətnlər 3 simvoldan qısadır)
         return []
 
-    # İlk vektor sorğulanan nasazlıq, geri kalanları candidate-lar
-    query_vector = tfidf_matrix[0:1]
-    candidate_vectors = tfidf_matrix[1:]
+    similarities = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:])[0]
 
-    similarities = cosine_similarity(query_vector, candidate_vectors)[0]
-
-    # Nəticələri birləşdir və filtrlə (similarity > 0)
     results: list[dict] = []
-    for i, candidate in enumerate(candidates):
-        sim = float(similarities[i])
-        if sim > 0:
+    for candidate, sim in zip(candidates, similarities):
+        sim = float(sim)
+        if sim >= MIN_OXSARLIQ:
             item = dict(candidate)
-            item["similarity"] = round(sim, 4)
+            item["similarity"] = round(min(sim, 1.0), 4)
             results.append(item)
 
     # Sıralama: similarity azalan, sonra ID artan (deterministik)
     results.sort(key=lambda r: (-r["similarity"], r["id"]))
-
     return results[:max_results]

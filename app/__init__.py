@@ -65,17 +65,17 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.jinja_env.globals["csrf_token"] = csrf_token
 
     # E1: növbə backend API
-    from .shifts import aktiv_novbe_tap, bp as shifts_bp
+    from .shifts import bp as shifts_bp
 
     app.register_blueprint(shifts_bp)
 
     # C7: menyu, vəzifə adı və aktiv növbə nişanı üçün şablon dəyişənləri
     from . import sablon
+    from .novbe import aktiv_novbe_nisani
 
-    sablon.qos(
-        app,
-        aktiv_novbe=lambda: aktiv_novbe_tap(app.config["DB_PATH"]),
-    )
+    # Nişan növbənin qrafikdəki yerini ən yaxın növbə dəyişməsinə görə yazır:
+    # 06:55-də açılan növbə "07:00–15:00"-dır, "23:00–07:00" yox (E2).
+    sablon.qos(app, aktiv_novbe=aktiv_novbe_nisani)
 
     # D3: zavod planı (/plan)
     from .plan import bp as plan_bp
