@@ -40,7 +40,7 @@ class E4Base(unittest.TestCase):
     def setUp(self):
         conn = models.connect(self.db)
         try:
-            for cedvel in ("handover_stops", "handover_production", "handovers", "shift_checks", "work_logs", "faults", "shifts"):
+            for cedvel in ("stock_moves", "handover_stops", "handover_production", "handovers", "shift_checks", "work_logs", "faults", "shifts"):
                 conn.execute(f"DELETE FROM {cedvel}")
             conn.commit()
         finally:

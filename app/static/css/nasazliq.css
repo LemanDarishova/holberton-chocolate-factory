@@ -92,3 +92,17 @@ button.tab.on { border-bottom-color: var(--esas); }
 .nz-tarixce-setir:last-child { border-bottom: 0; }
 .nz-tarixce-setir:hover { color: var(--esas); }
 .nz-hell { display: block; }
+
+/* ---------- F1 · AI: oxşar keçmiş nasazlıqlar (EK06-B) ---------- */
+.nz-ai { gap: 4px; }
+.nz-ai-siyahi { display: flex; flex-direction: column; }
+.nz-ai-setir {
+  display: flex; flex-direction: column; gap: 3px; padding: 10px 0;
+  border-bottom: 1px solid var(--xett-acig); color: var(--metn); text-decoration: none;
+}
+.nz-ai-setir:last-child { border-bottom: 0; }
+.nz-ai-setir:hover .nz-ai-no { color: var(--esas); text-decoration: underline; }
+.nz-ai-ust { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.nz-ai-faiz { flex: none; font-weight: 700; color: var(--mavi-metn); }
+.nz-ai-faiz.zeif { font-weight: 600; color: var(--zeif); }
+.nz-ai-qeyd, .nz-ai-ipucu { margin: 0; }

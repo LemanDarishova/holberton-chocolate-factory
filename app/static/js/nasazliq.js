@@ -4,7 +4,8 @@
  * Ekranı templates/nasazliq/ekran.html-dəki #nasazliq-melumat seçir (nasazliq.py doldurur):
  *   siyahi  EK05    rola görə sekmələr, filtrlər; sıra: dayanma → kritiklik → açılma vaxtı, bağlananlar sonda
  *   yeni    EK06-A  qurğu → komponent (və ya “Bilmirəm”) → növ → təsvir → “Xətt dayanıb?” → Göndər
- *   kart    EK06-B  status xətti; texnik: Qəbul et, İşə başla, Bağla; növbə rəisi: Ötür, komponenti müəyyənləşdir
+ *   kart    EK06-B  status xətti; texnik: Qəbul et, İşə başla, Bağla; növbə rəisi: Ötür, komponenti müəyyənləşdir;
+ *                   F1: “Oxşar keçmiş nasazlıqlar” (GET /api/faults/<id>/similar, app/f1.py + ai/oxsar.py)
  * API, DOM və vaxt köməkçiləri static/js/ortaq.js-dədir. DOM yalnız element və mətn düyünləri ilə qurulur.
  */
 (function () {
@@ -382,9 +383,9 @@
       try {
         const d = await api("GET", "/api/faults?" + new URLSearchParams({ equipment_tag: tag, limit: "5" }));
         if (tag !== s.qurgu) return;
-        sag.replaceChildren(tarixceKarti(`${tag} · son nasazlıqlar`, d.faults, null));
+        sag.replaceChildren(tarixceKarti(`${tag} · son nasazlıqlar`, d.faults, null), aiIpucu());
       } catch (x) {
-        sag.replaceChildren();
+        sag.replaceChildren(aiIpucu());
       }
     }
 
@@ -488,7 +489,7 @@
     ]);
     const emeliyyat = await emeliyyatKartlari(f, novler);
     goster(geri, addimlar(f), el("div", { class: "nz-iki" },
-      el("div", { class: "nz-sol-kart sutun" }, melumatKarti(f), ehtiyatKarti(f)),
+      el("div", { class: "nz-sol-kart sutun" }, melumatKarti(f), ehtiyatKarti(f), aiKarti(f)),
       el("div", { class: "nz-sag sutun" }, emeliyyat, tarixceKarti("Bu qurğunun tarixçəsi", tarixce.faults, f.id))));
   }
 
@@ -637,7 +638,53 @@
       el("div", { class: "setir" }, saxla));
   }
 
-  /* ---------- 6. Başlanğıc ---------- */
+  /* ---------- 6. F1 · AI: oxşar keçmiş nasazlıqlar ---------- */
+
+  /** EK06-A: AI forma göndəriləndə işləyir (API nasazlığın id-si ilə axtarır), ona görə burada yalnız qeyd var. */
+  const aiIpucu = () => el("p", { class: "mut sm nz-ai-ipucu" },
+    "Göndərəndən sonra kartda AI keçmiş bağlı nasazlıqlardan ən oxşar 3-ünü həlli ilə göstərəcək.");
+
+  const aiCavablari = new Map(); // nasazlıq id → Promise: kart əməliyyatdan sonra yenidən çəkiləndə API təkrar çağırılmır
+
+  /** EK06-B: ən oxşar 3 bağlı nasazlıq (oxşarlıq faizi, təsvir, səbəb, həll, dayanma) və mənbə karta keçid. */
+  function aiKarti(f) {
+    const siyahi = el("div", { class: "nz-ai-siyahi", "aria-live": "polite" }, mut("Oxşar nasazlıqlar axtarılır…"));
+    if (!aiCavablari.has(f.id)) aiCavablari.set(f.id, api("GET", `/api/faults/${f.id}/similar`));
+    aiCavablari.get(f.id).then((d) => {
+      const oxsarlar = d.similar_faults || [];
+      siyahi.replaceChildren(...(oxsarlar.length
+        ? oxsarlar.map((o) => aiSetir(o, f))
+        : [mut("Keçmiş bağlı nasazlıqlar arasında oxşarı tapılmadı.")]));
+    }).catch((x) => {
+      aiCavablari.delete(f.id);
+      siyahi.replaceChildren(mut(x.kod === "AI_DEPENDENCY_MISSING"
+        ? "AI işləmir: serverdə scikit-learn quraşdırılmayıb (pip install -r requirements.txt)."
+        : "Oxşar nasazlıqları yükləmək alınmadı: " + x.message));
+    });
+    return el("section", { class: "card sutun nz-ai", "aria-labelledby": "nz-ai-basliq" },
+      el("div", { class: "nz-arali" }, el("h2", { id: "nz-ai-basliq" }, "Oxşar keçmiş nasazlıqlar"), chip("AI təklifi", "c-b")),
+      siyahi,
+      el("p", { class: "mut sm nz-ai-qeyd" }, "AI yalnız təklif edir, qərarı texnik verir."));
+  }
+
+  function aiSetir(o, f) {
+    const faiz = Math.round((Number(o.similarity) || 0) * 100);
+    const zeif = faiz < 15; // 10–14%: təsadüfi üst-üstə düşmə ola bilər (ai/oxsar.py 10%-dən aşağını qaytarmır)
+    const dayanma = o.downtime_minutes ? `dayanma ${o.downtime_minutes} dəq` : "dayanma yox";
+    return el("a", { class: "nz-ai-setir", href: kartUrl(o.id) },
+      el("span", { class: "nz-ai-ust" },
+        el("span", null,
+          el("b", { class: "nz-ai-no" }, "#" + o.id), ` · ${gun(o.closed_at)} · ${o.equipment_tag} ${qurgu(o.equipment_tag)[0]}`,
+          o.category ? ` · ${o.category}` : "",
+          o.equipment_tag === f.equipment_tag ? [" ", chip("bu qurğu", "c-k")] : null),
+        el("span", { class: "nz-ai-faiz" + (zeif ? " zeif" : ""), title: "Təsvirin və qurğu tipinin mətn oxşarlığı" },
+          `${faiz}%`, zeif ? " · zəif" : "")),
+      el("span", { class: "nz-ai-sitat" }, `“${o.description}”`),
+      o.cause ? el("span", { class: "mut sm" }, "Səbəb: " + o.cause) : null,
+      el("span", { class: "nz-ai-hell" }, el("b", null, "Həll: "), o.work_performed || "—", ` · ${dayanma}`));
+  }
+
+  /* ---------- 7. Başlanğıc ---------- */
 
   const EKRANLAR = { siyahi: siyahiEkrani, yeni: yeniEkrani, kart: kartEkrani };
   const ekran = EKRANLAR[M.ekran];

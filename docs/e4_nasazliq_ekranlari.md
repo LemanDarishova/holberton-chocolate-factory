@@ -81,6 +81,7 @@ E2-də dəyişənlər (E4 ilə əlaqə üçün): `novbe.js` köməkçiləri `ort
 - Düymələr rola və statusa görədir: **Qəbul et** (həmin ixtisasın texniki), **İşə başla** və **Bağla** (işi qəbul edən texnik).
 - Bağlama: səbəb\*, görülən iş\*, dayanma müddəti. Xətt dayanıbsa müddət açılma vaxtından avtomatik hesablanır (10:42–11:27 → 45 dəq), texnik düzəldə bilər; dayanmayıbsa 0-dır və dəyişmir.
 - Bağlanmış kart yalnız oxunur. Qurğu və komponent struktur səhifəsinə keçiddir. Sağda bu qurğunun tarixçəsi.
+- Sol sütunda AI-nin “Oxşar keçmiş nasazlıqlar” paneli (F1): `docs/f1_ai_paneli.md`.
 
 ### 3.5 Növbə rəisi: komponent və ötürmə
 
@@ -138,7 +139,6 @@ Ekranlar bunlarla işləyir; API-də olsa, sadələşər.
 
 ## 7. Hələ yoxdur
 
-- **AI: oxşar nasazlıqlar (F1, T5 + T4).** EK06-A və EK06-B-nin sağ panelində; indilik orada bu qurğunun son nasazlıqları görünür.
 - **“+ Ehtiyat hissə götür” (E6, T3).** `/anbar/hereket` marşrutu yazılan kimi icradakı işin kartında öz-özünə görünür (`nasazliq.py`, `EHTIYAT_URL`).
 - **Ana paneldən “Nasazlıq bildir” (EK02).** Ana panel hazır olanda `/nasazliq/yeni`-yə keçid.
 - **Struktur səhifəsindən (EK09, T1).** “Bu komponentdə nasazlıq aç” düyməsi `/nasazliq/yeni?komponent=<tag>` ünvanına aparmalıdır; forma dolu açılır.
