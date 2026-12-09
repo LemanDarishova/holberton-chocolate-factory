@@ -493,11 +493,31 @@
       el("div", { class: "nz-sag sutun" }, emeliyyat, tarixceKarti("Bu qurğunun tarixçəsi", tarixce.faults, f.id))));
   }
 
-  /** E6 hazır olanda (EK08, /anbar/hereket) icradakı işdən ehtiyat hissə götürmək. */
+  /** E6: nasazlığa götürülmüş ehtiyat hissələr (anbarı oxuya bilənlərə) və icradakı işin texnikinə
+   *  “+ Ehtiyat hissə götür” (EK08, /anbar/hereket). Hissə yoxdursa və götürmək olmursa, kart görünmür. */
   function ehtiyatKarti(f) {
-    if (!M.ehtiyat_url || f.status !== "in_progress" || !menimdir(f)) return null;
-    return el("section", { class: "card nz-arali" }, el("h2", null, "İşlədilən ehtiyat hissələr"),
-      el("a", { class: "btn", href: `${M.ehtiyat_url}?nasazliq=${f.id}` }, "+ Ehtiyat hissə götür"));
+    const goture = Boolean(M.ehtiyat_url && f.status === "in_progress" && menimdir(f));
+    if (!M.anbar_oxu && !goture) return null;
+    const siyahi = el("div", { class: "sutun nz-ehtiyat-siyahi" }, M.anbar_oxu ? mut("Yüklənir…") : null);
+    const kart = el("section", { class: "card sutun nz-ehtiyat" },
+      el("div", { class: "nz-arali" }, el("h2", null, "İşlədilən ehtiyat hissələr"),
+        goture ? el("a", { class: "btn", href: `${M.ehtiyat_url}?nasazliq=${f.id}` }, "+ Ehtiyat hissə götür") : null),
+      siyahi);
+    if (M.anbar_oxu) {
+      api("GET", "/api/stock/moves?" + new URLSearchParams({ fault_id: f.id, type: "issue", limit: "50" })).then((d) => {
+        if (!d.moves.length && !goture) return kart.remove();
+        siyahi.replaceChildren(...(d.moves.length ? d.moves.map(ehtiyatSetri) : [mut("Hələ hissə götürülməyib.")]));
+      }).catch(() => siyahi.replaceChildren(mut("Hissələri yükləmək alınmadı.")));
+    }
+    return kart;
+  }
+
+  function ehtiyatSetri(m) {
+    const p = m.part;
+    const sinif = p.state === "below_min" ? "c-r" : p.state === "at_min" ? "c-o" : "c-g";
+    return el("div", { class: "nz-ehtiyat-setir" },
+      el("span", null, el("b", null, p.code), ` ${p.name} · ${-m.quantity} ${p.unit} · ${gun(m.time)} ${saat(m.time)} · ${qisaAd(m.user && m.user.name)}`),
+      p.balance == null ? null : chip(`Anbarda ${p.balance} qaldı, min ${p.min}`, sinif));
   }
 
   async function emeliyyatKartlari(f, novler) {
