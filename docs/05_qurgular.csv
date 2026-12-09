@@ -30,5 +30,5 @@ Z14-QAZ-01,İsti su qazanı,Z14,isti su qazanı,Qızdırılan boru kəməri və 
 Z14-NAS-01,İsti su sirkulyasiya nasosu,Z14,nasos,İsti suyun istehlakçılara sirkulyasiyası,A,"əlavə: sənəddə yoxdur, səbəb: isti su nasossuz dövr etmir"
 Z14-SOY-01,Soyuducu qurğu,Z14,soyuducu qurğu,Soyuducu tunel və proses üçün soyuq su,A,"əlavə: sənəddə yoxdur, səbəb: soyuducu tunel soyuq su olmadan işləmir"
 Z14-NAS-02,Soyuq su nasosu,Z14,nasos,Soyuq suyun tunelə və istehlakçılara verilməsi,A,"əlavə: sənəddə yoxdur, səbəb: soyuq su nasossuz dövr etmir"
-Z14-KMP-01,Kompressor,Z14,kompressor,Pnevmatik klapan və aktuatorlar üçün sıxılmış hava,B,"əlavə: sənəddə yoxdur, səbəb: klapan və aktuatorlar pnevmatikdir"
+Z14-KMP-01,Kompressor,Z14,kompressor,Pnevmatik klapan və aktuatorlar üçün sıxılmış hava,A,"əlavə: sənəddə yoxdur, səbəb: klapan və aktuatorlar pnevmatikdir"
 Z17-CNV-01,Qabıq konveyeri,Z17,konveyer,Qabığın Z03-dən tullantı sahəsinə daşınması,C,"əlavə: sənəddə yoxdur, səbəb: qabıq təmiz axından kənar çıxarılmalıdır (01_zonalar.csv, Z17)"
