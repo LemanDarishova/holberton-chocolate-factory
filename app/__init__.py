@@ -1,32 +1,103 @@
-from flask import Flask, render_template
-from flask_login import LoginManager, UserMixin
+"""Şokolad zavodu Flask tətbiqi.
 
+D4: autentifikasiya (Flask-Login), sessiya, CSRF və başlanğıc marşrutları.
+C7: ümumi şablon dəyişənləri. D3: interaktiv zavod planı.
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+
+from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask_login import LoginManager, login_required
+
+from . import models
+from .auth import User, csrf_token, load_user
 
 login_manager = LoginManager()
-login_manager.login_view = "index"
 
 
-class User(UserMixin):
-    """Minimal user model for Flask-Login; persistence comes later."""
-
-    def __init__(self, user_id: str):
-        self.id = user_id
+def _json_api_unauth():
+    return jsonify({"success": False, "error": {"code": "UNAUTHORIZED", "message": "Autentifikasiya tələb olunur."}}), 401
 
 
-@login_manager.user_loader
-def load_user(user_id: str):
-    return None
-
-
-def create_app() -> Flask:
+def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = "dev-secret-change-in-production"
 
+    secret = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+
+    app.config.from_mapping(
+        SECRET_KEY=secret,
+        DB_PATH=os.environ.get("ZAVOD_DB") or str(models.DB_YOLU),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+    )
+    if test_config:
+        app.config.update(test_config)
+
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Bu səhifəni görmək üçün daxil olun."
+    login_manager.login_message_category = "info"
     login_manager.init_app(app)
+    login_manager.user_loader(load_user)
+
+    @login_manager.unauthorized_handler
+    def _unauthorized():
+        if request.path.startswith("/api/") or request.path.startswith("/openapi/"):
+            return _json_api_unauth()
+        endpoint = request.endpoint or ""
+        if endpoint.startswith("shifts.") and request.path.startswith("/api/"):
+            return _json_api_unauth()
+        from urllib.parse import quote
+
+        next_url = request.path
+        if request.query_string:
+            next_url = request.full_path
+            if next_url.endswith("?"):
+                next_url = next_url[:-1]
+        return redirect(url_for(login_manager.login_view or "auth.login") + "?next=" + quote(next_url, safe=""))
+
+    app.jinja_env.globals["csrf_token"] = csrf_token
+
+    # E1: növbə backend API
+    from .shifts import aktiv_novbe_tap, bp as shifts_bp
+
+    app.register_blueprint(shifts_bp)
+
+    # C7: menyu, vəzifə adı və aktiv növbə nişanı üçün şablon dəyişənləri
+    from . import sablon
+
+    sablon.qos(
+        app,
+        aktiv_novbe=lambda: aktiv_novbe_tap(app.config["DB_PATH"]),
+    )
+
+    # D3: zavod planı (/plan)
+    from .plan import bp as plan_bp
+
+    app.register_blueprint(plan_bp)
+
+    from .struktur import bp as struktur_bp
+
+    app.register_blueprint(struktur_bp)
+
+    # D4: giriş və çıxış
+    from .auth import bp as auth_bp
+
+    app.register_blueprint(auth_bp)
 
     @app.route("/")
+    @login_required
     def index():
         return render_template("index.html")
+
+    @app.after_request
+    def _kes_politikasi(response):
+        """Autentifikasiya olunmuş səhifələr brauzer keşində saxlanmasın."""
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     return app
 
