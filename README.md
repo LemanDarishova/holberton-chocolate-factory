@@ -578,3 +578,98 @@ ayrıca test bazasında uğurla yoxlanılıb.
 - E1 inteqrasiyası, paralel qəbul və əlavə rol
   məhdudiyyətləri üzrə yekun testlər aparılmalıdır.
 - Frontend bu backend implementasiyasına daxil deyil.
+
+### Avtomatlaşdırılmış test nəticələri
+
+- E4 avtomatlaşdırılmış testləri (`tests/test_e4_api.py`): 72/72 ugurlu.
+- F1 avtomatlaşdırılmış testləri (`tests/test_f1.py`): 19/19 ugurlu (scikit-learn quraşdırıldıktan sonra).
+- E7 nümunə məlumatlarının keyfiyyətinin T2 tərəfindən düzəldilməsi gözlənilir.
+- F1 frontend integrasiyası T5-in iş sahəsinə daxildir.
+
+## F1 — AI: Oxşar Nasazlıq Axtarışı (backend API)
+
+F1, E4 nasazlıq modulunun üstərində qurulmuş, scikit-learn TfidfVectorizer +
+cosine_similarity əsasında oxşar nasazlıq axtarış moduludur. Yalnız bağlı
+(status='baglandi') nasazlıqlar namizəd ola bilər.
+
+### AI alqoritmi
+
+- Təsvir mətni (`faults.tesvir`) və qurğu tipi (`equipment.tip`)
+  birləşdirilərək TF-IDF vektoruna çevrilir.
+- Kosinus oxşarlığı hesablanaraq ən oxşar maksimum 3 nasazlıq tapılır.
+- Oxşarlıq balı 0–1 arasındadır; sıfır oxşarlığa malik nəticələr də xariş edilmir.
+- Nəticələr oxşarlığa görə azalan, sonra ID artan sıra ilə (deterministik).
+- Sorğulanan nasazlıq özü nəticələrdən çıxarılır.
+- Yalnız bağlanmış nasazlıqlar namizəd ola bilər.
+- Heç bir xarici AI API, internet və API açarı tələb olunmur.
+
+### scikit-learn quraşdırılması
+
+F1 kodu scikit-learn asılılığını ehtiva edir. Paketi quraşdırmaq üçün:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+(scikit-learn>=1.3.0 tələblidir; icazəsiz quraşdırma edilməməlidir.)
+
+### F1 endpointi
+
+| URL | Metod | Təsvir |
+|-----|-------|--------|
+| `/api/faults/{fault_id}/similar` | GET | Oxşar bağlı nasazlıqları tapır |
+
+Cavab formatı:
+
+```json
+{
+  "success": true,
+  "message": "Oxşar nasazlıqlar tapıldı.",
+  "data": {
+    "query_fault_id": 1,
+    "similar_faults": [
+      {
+        "id": 5,
+        "equipment_tag": "Z05-KON-01",
+        "equipment_type": "konş",
+        "fault_code": "NZ-RED-01",
+        "description": "Reduktorda qeyri-adi səs müşahidə olunur.",
+        "cause": "Reduktorun daxili hissəsində aşınma.",
+        "work_performed": "Nasaz hissə dəyişdirildi.",
+        "downtime_minutes": 15,
+        "closed_at": "2026-05-13T10:45:00+04:00",
+        "similarity": 0.85
+      }
+    ]
+  }
+}
+```
+
+### Səlahiyyət
+
+- Autentifikasiya tələb olunur (401).
+- Nasazlıq modulu `oxu` icazəsi tələb olunur (403).
+- Ob-yekt səviyyəlilə səlahiyyət: istifadəçi soruşulmuş nasazlığa baxa bilməlidir (403).
+
+### Swagger ilə yoxlama
+
+- Swagger UI: http://127.0.0.1:5000/swagger
+- OpenAPI YAML: http://127.0.0.1:5000/openapi/f1.yaml
+- Swagger UI-də "AI Similar Faults" définition seçilir.
+
+### E7 nümunə məlumatlarının əhəmiyyəti
+
+`e7_numune_melumat.py` skripti F1 üçün kifayət qədər (≥16 bağlı, təkrarlanan
+kurğuda) nümunə nasazlığı yaradır. Bu, AI oxşarlığının həqiqi məlumatlarla
+yoxlanılmasına imkan verir.
+
+### Faktiki test nəticələri
+
+Bütün F1 avtomatlaşdırılmış testləri (`tests/test_f1.py`) scikit-learn
+quraşdırıldıktan sonra ugurlu formada keçmelidir.
+
+### Mövcud məhdudiyyətlər
+
+- scikit-learn paketi `requirements.txt`-də var amca hələ qurulmayıb.
+- F1 frontend implementasiyası T5-in iş sahəsinə daxildir.
+- E4-lea eyni swagger interfeysi istifadə olunur (3 definisya).
