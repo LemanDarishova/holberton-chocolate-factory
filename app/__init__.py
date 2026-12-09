@@ -99,6 +99,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(f1_bp)
 
+    # F2: qayda əsaslı xəbərdarlıqlar (/api/alerts)
+    from .f2 import bp as f2_bp
+
+    app.register_blueprint(f2_bp)
+
     # E5, E6, F5: anbar API-si (/api/stock/...) və ekranları (/anbar/...)
     from .stock import bp as stock_bp
     from .anbar import bp as anbar_bp

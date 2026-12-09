@@ -673,3 +673,53 @@ quraşdırıldıktan sonra ugurlu formada keçmelidir.
 - scikit-learn paketi `requirements.txt`-də var amca hələ qurulmayıb.
 - F1 frontend implementasiyası T5-in iş sahəsinə daxildir.
 - E4-lea eyni swagger interfeysi istifadə olunur (3 definisya).
+
+## F2 — Qayda Əsaslı Xəbərdarlıqlar
+
+F2, E1 (növbə), E4 (nasazlıq) və E6 (anbar) modüllərinin üstündə qurulmuş, qayda əsasına dayalı xəbərdarlıq backend-idir. Yalnız `GET /api/alerts` endpoint-i var; read-only, heç bir DB dəyişikliyi yoxdur.
+
+### Xəbərdarlıq qaydaları
+
+1. **Təkrarlanan nasazlıq (`repeating_fault`):** Eyni qurğuda müəyyən zaman pəncərəsindəminimum 3 nasazlıq qeydə alınarsa xəbərdarlık yaradılır. Açıq, qəbul edilmiş, icrada və bağlı bütün statuslar sayılır. İlkin təklif: 7 gün pəncərə, minimum 3 nasazlıq.
+2. **Aşağı anbar qalığı (`low_stock`):** `stock_balances` görünüşündə `qaliq < min_qaliq` olan ehtiyat hissəsi xəbərdarlıq yaradır. `qaliq == min_qaliq` xəbərdarlıq yaramır. Mövcud E6 (`stock.minimumdan_asagi`) funksiyasından istifadə olunur.
+3. **Gecikən növbə təhvili (`overdue_handover`):** Planlaşdırılmış bitmə vaxtından (`baslama + 8 saat`) 30 dəqiqə sonra gecikən aktiv növbə xəbərdarlık yaradır. `bagli` statuslu növbələr xəbərdarlıq yaramır.
+
+### Konfiqurasiya
+
+Hədlər `config/alerts.json` faylında saxlanır və qrup tərəfindən hələ yazılı şəkildə təsdiqlənməyib (`_status: "proposed"`). İlkin hədlər:
+
+- `repeating_fault.window_days = 7`
+- `repeating_fault.min_count = 3`
+- `overdue_handover.grace_minutes = 30`
+- `overdue_handover.shift_duration_hours = 8`
+
+### API endpointi
+
+`GET /api/alerts` — Aktiv xəbərdarlıqların siyahısı. Rol səlahiyyətinə görə filtirləşdirilir. Cavab formatı `{success, message, data}` standartına uyğundur.
+
+- Anonim istifadəçi: **401**
+- İcazəsiz rol: **403**
+- Boş nəticə: **200** və boş `alerts` massivi
+
+### Rol səlahiyyətləri
+
+| Rol | Gördüyü xəbərdarlıq tipləri |
+|-----|----------------------------|
+| BAS_MUH | Bütün tiplər (repeating_fault, low_stock, overdue_handover) |
+| NOV_REIS | repeating_fault, overdue_handover (sadece öz briqadası) |
+| ANBARDAR | Yalnız low_stock |
+| OPER, ELEKTRIK, AVTOMAT, MEXANIK | repeating_fault (obyekt səviyyəlilə scoped) |
+| LABORANT, ADMIN | Yox (403) |
+
+### Swagger
+
+`docs/openapi/f2.yaml` Swagger təbəvəsində "Alerts (F2)" tanımları ilə əlavə edilmişdir.
+
+### F4 inteqrasiyası
+
+F4 dashboard (`/idare`, T1-modulu) `GET /api/alerts` çağırır və xəbərdarlıqları panels-də göstərə bilər. `links` sahəsi strukturu, nasazlıq siyahısı və anbar səhifəsinə keçid URL-si təmin edir.
+
+### Test nəticələri
+
+- `tests/test_f2.py`: 35 test, tümü ugurlu.
+- Reqressiya testleri (E1: 51, E4: 72, F1: 22) ugurlu qorunub.
