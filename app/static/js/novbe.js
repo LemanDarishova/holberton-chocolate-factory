@@ -774,7 +774,7 @@
       ROL === "BAS_MUH" && sh.status !== "handover_pending" ? bildiris("info", "Təhvili yalnız oxuyursunuz: növbə rəisi yazır.") : null,
       el("div", { class: "nv-iki" },
         yazilir ? tehvilFormu(tv, xulase) : tehvilOxu(tv),
-        el("div", { class: "nv-sag sutun" }, kecidKarti(tv, sonra), xulase.kart)));
+        el("div", { class: "nv-sag sutun" }, kecidKarti(tv, sonra), xulase.kart, xulase.ai)));
   }
 
   function xulaseKarti(tv, veziyyet) {
@@ -917,6 +917,8 @@
     });
     const qeydBloku = el("div", { class: "sutun" },
       el("label", { class: "k", for: "tehvil-qeyd" }, "Növbəti növbəyə qeyd *"), qeyd, mut("Qeyd yoxdursa “yoxdur” yazın.", "sm"));
+    const ai = aiXulase(qeyd, f);
+    xulase.ai = ai.kart;
 
     /** Formanı yoxlayır və E1-ə göndəriləcək məlumatı yığır. tam = təhvil (hər şey məcburi), əks halda qaralama. */
     function topla(tam) {
@@ -1012,8 +1014,82 @@
       el("div", { class: "nv-cut nv-cut-genis" }, istehsal, sonMehsul),
       dayanmalar,
       qeydBloku,
-      el("div", { class: "setir" }, ver, saxla, mut("* məcburi", "sm nv-uca")),
+      el("div", { class: "setir" }, ver, saxla, ai.duyme, mut("* məcburi", "sm nv-uca")),
       tesdiqYeri);
+  }
+
+  /* ---------- F3 · AI xülasə (seçimli) ---------- */
+
+  /** Qeydə yazılan istinad: “nasazlıq #12”, “çeklist P04/2”, “anbar SP-RUL-0003”. */
+  const menbeAdi = (m, k) => (m ? m.label.charAt(0).toLocaleLowerCase("az") + m.label.slice(1) : k);
+  const menbeChip = (m, k) => (m && m.url
+    ? el("a", { class: "chip c-k nv-ai-menbe", href: m.url, target: "_blank", rel: "noopener" }, m.label)
+    : chip(m ? m.label : k, "c-k"));
+
+  /** EK04: “AI xülasə hazırla”. Bəndlər redaktə olunur; “Təsdiqlə” mətni qeyd sahəsinə əlavə edir.
+   *  Bazaya yalnız E1-in “Qaralama saxla” və ya “Təhvil ver” yazır — təsdiqsiz heç nə yazılmır (F3). */
+  function aiXulase(qeyd, f) {
+    const konf = M.ai_xulase;
+    const ic = el("div", { class: "sutun nv-ai-ic", "aria-live": "polite" });
+    const kart = el("section", { class: "card sutun nv-ai" },
+      el("div", { class: "nv-arali" }, el("h2", null, "AI xülasə"), chip("seçimli · F3", "c-k")), ic);
+    const izah = (...evvel) => ic.replaceChildren(...evvel,
+      el("p", { class: "mut" }, "Düymə basılanda bu növbənin qeydlərindən qısa xülasə hazırlanır: çeklist problemləri, nasazlıqlar, işlər, dayanmalar, anbar. Növbə rəisi redaktə edib təsdiqləyir; təsdiqsiz heç nə yazılmır."),
+      konf ? mut(`Model: ${konf.model}`, "sm") : mut("Serverdə AI açarı yoxdur, ona görə düymə görünmür.", "sm"));
+    izah();
+    if (!konf) return { kart, duyme: null };
+
+    const duyme = el("button", { type: "button", class: "btn" }, "AI xülasə hazırla");
+    duyme.addEventListener("click", () => isle(duyme, async () => {
+      ic.replaceChildren(mut("Xülasə hazırlanır… Bir neçə saniyə çəkə bilər."));
+      let d;
+      try {
+        d = await api("POST", "/api/shifts/summary", {});
+      } catch (x) {
+        if (x.kod === "UNAUTHORIZED") return;
+        izah(bildiris(x.kod === "NO_SOURCES" ? "info" : "xeta", x.message));
+        return;
+      }
+      qaralama(d);
+    }));
+
+    function qaralama(d) {
+      const bendler = d.bullets.map((b) => ({ text: b.text, sources: b.sources }));
+      const siyahi = el("ol", { class: "nv-ai-bendler" });
+      const tesdiq = el("button", { type: "button", class: "btn p" }, "Təsdiqlə və qeydə əlavə et");
+      const legv = el("button", { type: "button", class: "btn" }, "Ləğv et");
+      const tesdiqYenile = () => { tesdiq.disabled = !bendler.some((b) => b.text.trim()); };
+      function ciz() {
+        siyahi.replaceChildren(...bendler.map((b, i) => {
+          const ta = el("textarea", { class: "inp", rows: "2", maxlength: "400", "aria-label": `Bənd ${i + 1}` });
+          ta.value = b.text;
+          ta.addEventListener("input", () => { b.text = ta.value; tesdiqYenile(); });
+          const sil = el("button", { type: "button", class: "btn s", "aria-label": `Bənd ${i + 1}-i sil` }, "Sil");
+          sil.addEventListener("click", () => { bendler.splice(i, 1); ciz(); tesdiqYenile(); });
+          return el("li", { class: "sutun nv-ai-bend" }, ta,
+            el("div", { class: "nv-ai-menbeler" }, mut("Mənbə:", "sm"), b.sources.map((k) => menbeChip(d.sources[k], k)), sil));
+        }));
+      }
+      legv.addEventListener("click", () => izah());
+      tesdiq.addEventListener("click", () => {
+        const setirler = bendler.filter((b) => b.text.trim()).map((b) =>
+          `• ${b.text.trim()} (mənbə: ${b.sources.map((k) => menbeAdi(d.sources[k], k)).join(", ")})`);
+        const kohne = qeyd.value.trim();
+        qeyd.value = (kohne ? kohne + "\n" : "") + setirler.join("\n");
+        f.qeyd = qeyd.value;
+        qeyd.removeAttribute("aria-invalid");
+        izah(bildiris("ugur", `${setirler.length} bənd qeydə əlavə edildi. “Qaralama saxla” və ya “Təhvil ver” basanda saxlanacaq.`));
+        qeyd.focus();
+      });
+      ciz();
+      tesdiqYenile();
+      ic.replaceChildren(
+        el("p", { class: "sm mut" }, `AI ${bendler.length} bənd təklif edir` + (d.dropped ? `; mənbəsi olmayan ${d.dropped} bənd atıldı` : "")
+          + ". Redaktə edin, lazımsızı silin, sonra təsdiqləyin."),
+        siyahi, el("div", { class: "setir" }, tesdiq, legv),
+        mut("Təsdiqləməsəniz heç nə yazılmır. Təsdiqdən sonra mətn qeyd sahəsinə düşür; bazaya “Qaralama saxla” və ya “Təhvil ver” ilə yazılır.", "sm"));
+    }
+    return { kart, duyme };
   }
 
   /* ---------- 7. Tarixçə ---------- */

@@ -1277,6 +1277,7 @@ def swagger_ui():
         {url: '/openapi/e4.yaml', name: 'Faults'},
         {url: '/openapi/f1.yaml', name: 'AI Similar Faults'},
         {url: '/openapi/anbar.yaml', name: 'Stock'},
+        {url: '/openapi/f3.yaml', name: 'Shift Summary (AI)'},
       ],
       dom_id: '#swagger-ui',
       presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
