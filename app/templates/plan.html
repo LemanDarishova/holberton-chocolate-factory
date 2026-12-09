@@ -20,9 +20,11 @@
 {% for x in xeberdarliqlar %}
   <div class="bildiris bildiris--xeberdarliq" role="status">{{ x }}</div>
 {% endfor %}
-{% if m and gorunus == 'veziyyet' and not m.canli %}
-  <div class="bildiris bildiris--info" role="status">Canlı vəziyyət E8-də qoşulacaq. Hələlik postu olan zonalar yaşıl, qalanları boz göstərilir.</div>
-{% endif %}
+<small id="plan-sync" role="status">
+  {{ 'Yenilənmə intervalı: 10 saniyə'
+     if m and m.canli
+     else 'Canlı məlumat hazırda əlçatan deyil.' }}
+</small>
 
 {% if m %}
 <div class="plan-duzum">
@@ -72,7 +74,7 @@
         <span><i class="zn"></i>nasazlıq yoxdur</span>
         <span><i class="zo"></i>açıq nasazlıq</span>
         <span><i class="zr"></i>dayanma</span>
-        <span><i class="zs"></i>postu olmayan zona</span>
+        <span><i class="zs"></i>məlumat yoxdur</span>
       {% endif %}
       <span><span class="allergen">süd</span>allergen</span>
       <span><i class="leqend-pd"></i>post</span>
@@ -87,6 +89,53 @@
     {% if secilmis %}
       {% set s = secilmis %}
       <h2><span data-sutun="kod">{{ s.kod }}</span> · <span data-sutun="ad">{{ s.ad }}</span></h2>
+      <div id="plan-live-card">
+        <div class="fv">
+          <span class="k">Vəziyyət</span>
+          <p>
+            <strong>
+              {{ {
+                'normal': 'Nasazlıq yoxdur',
+                'nasazliq': 'Açıq nasazlıq',
+                'dayanma': 'Dayanma'
+              }.get(s.veziyyet, 'Məlumat yoxdur') }}
+            </strong>
+          </p>
+        </div>
+
+        {% if m.canli %}
+          {% if s.faults %}
+            <div class="fv">
+              <span class="k">Açıq nasazlıqlar</span>
+              <ul class="zona-siyahi">
+                {% for fault in s.faults %}
+                  <li>
+                    <b>#{{ fault.id }} · {{ fault.qurgu_tag }}</b>
+                    {{ fault.tesvir }}
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% elif s.veziyyet != 'normal' %}
+            <p class="mut">
+              Nasazlığın təfərrüatları bu rol üçün göstərilmir.
+            </p>
+          {% endif %}
+
+          <div class="fv">
+            <span class="k">Növbədəki operator</span>
+            {% if s.operators %}
+              <ul class="zona-siyahi">
+                {% for operator in s.operators %}
+                  <li>{{ operator }}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="mut">Açıq növbədə bu zona üzrə operator qeydə alınmayıb.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
       {% if s.uygunsuzluq %}<p class="bildiris bildiris--xeberdarliq">{{ s.uygunsuzluq }}</p>{% endif %}
       <dl class="zona-sahe">
         <div class="fv"><dt class="k">Sahə</dt><dd><span data-sutun="sahe_m2">{{ s.sahe_m2 }}</span> m²</dd></div>
@@ -135,12 +184,69 @@
 {% endblock %}
 
 {% block scripts %}
-{% if secilmis %}
 <script>
-  // Planşetdə kart planın altındadır: zona seçiləndə səhifə karta sürüşür.
-  if (window.matchMedia("(max-width: 1199px)").matches) {
-    document.getElementById("zona-karti").scrollIntoView({ block: "start" });
+(() => {
+  const statusMode = {{ (gorunus == 'veziyyet') | tojson }};
+  const syncLabel = document.getElementById("plan-sync");
+  const refreshInterval = 10000;
+
+  async function refreshPlan() {
+    try {
+      if (document.hidden) return;
+
+      const response = await fetch(window.location.href, {
+        cache: "no-store",
+        credentials: "same-origin"
+      });
+
+      if (!response.ok || response.redirected) {
+        throw new Error("Plan yenilənmədi");
+      }
+
+      const html = await response.text();
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const nextSyncLabel = page.getElementById("plan-sync");
+
+      if (!page.querySelector(".plan-sahe") || !nextSyncLabel) {
+        throw new Error("Plan məlumatı tapılmadı");
+      }
+
+      if (statusMode) {
+        const nextZones = new Map();
+
+        for (const zone of page.querySelectorAll(".z[data-zona]")) {
+          nextZones.set(zone.dataset.zona, zone);
+        }
+
+        for (const zone of document.querySelectorAll(".z[data-zona]")) {
+          const updated = nextZones.get(zone.dataset.zona);
+          if (updated) zone.className = updated.className;
+        }
+      }
+
+      const card = document.getElementById("plan-live-card");
+      const nextCard = page.getElementById("plan-live-card");
+
+      if (card && nextCard && card.innerHTML !== nextCard.innerHTML) {
+        card.replaceChildren(...Array.from(nextCard.childNodes));
+      }
+
+      syncLabel.textContent = nextSyncLabel.textContent.trim();
+    } catch {
+      syncLabel.textContent = "Yenilənmə alınmadı. Son məlumat göstərilir.";
+    } finally {
+      window.setTimeout(refreshPlan, refreshInterval);
+    }
   }
+
+  const selectedCard = document.querySelector("#zona-karti[data-zona]");
+  if (selectedCard && window.matchMedia("(max-width: 1199px)").matches) {
+    selectedCard.scrollIntoView({ block: "start" });
+  }
+
+  if (syncLabel && document.querySelector(".plan-sahe")) {
+    window.setTimeout(refreshPlan, refreshInterval);
+  }
+})();
 </script>
-{% endif %}
 {% endblock %}
