@@ -10,7 +10,7 @@ import os
 import secrets
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
-from flask_login import LoginManager, login_required
+from flask_login import LoginManager, current_user, login_required
 
 from . import models
 from .auth import User, csrf_token, load_user
@@ -25,6 +25,8 @@ def _json_api_unauth():
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
 
+    # SECRET_KEY mühitdən oxunur. Test/lokal üçün açıq şəkildə ötürülə bilər.
+    # Heç bir sabit, məlum production açarı istifadə olunmur.
     secret = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
     app.config.from_mapping(
@@ -44,6 +46,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @login_manager.unauthorized_handler
     def _unauthorized():
+        # /api/* üçün JSON 401; brauzer marşrutlarında mövcud login redirect davranışı saxlanır.
         if request.path.startswith("/api/") or request.path.startswith("/openapi/"):
             return _json_api_unauth()
         endpoint = request.endpoint or ""
@@ -58,6 +61,7 @@ def create_app(test_config: dict | None = None) -> Flask:
                 next_url = next_url[:-1]
         return redirect(url_for(login_manager.login_view or "auth.login") + "?next=" + quote(next_url, safe=""))
 
+    # C7 login/logout formaları üçün sessiya əsaslı CSRF tokeni.
     app.jinja_env.globals["csrf_token"] = csrf_token
 
     # E1: növbə backend API
@@ -81,6 +85,21 @@ def create_app(test_config: dict | None = None) -> Flask:
     from .struktur import bp as struktur_bp
 
     app.register_blueprint(struktur_bp)
+
+    # E4: nasazlıq backend API
+    from .faults import bp as faults_bp
+
+    app.register_blueprint(faults_bp)
+
+    # E4: nasazlıq ekranları (/nasazliq/...), məlumatı E4-ün API-sindən alır
+    from .nasazliq import bp as nasazliq_bp
+
+    app.register_blueprint(nasazliq_bp)
+
+    # E2: növbə ekranları (/novbe/...), məlumatı E1-in API-sindən alır
+    from .novbe import bp as novbe_bp
+
+    app.register_blueprint(novbe_bp)
 
     # D4: giriş və çıxış
     from .auth import bp as auth_bp
