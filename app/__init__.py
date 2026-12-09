@@ -47,29 +47,35 @@ def create_app(test_config: dict | None = None) -> Flask:
     @login_manager.unauthorized_handler
     def _unauthorized():
         # /api/* üçün JSON 401; brauzer marşrutlarında mövcud login redirect davranışı saxlanır.
-        if request.path.startswith('/api/') or request.path.startswith('/openapi/'):
+        if request.path.startswith("/api/") or request.path.startswith("/openapi/"):
             return _json_api_unauth()
-        endpoint = (request.endpoint or '')
-        if endpoint.startswith('shifts.') and request.path.startswith('/api/'):
+        endpoint = request.endpoint or ""
+        if endpoint.startswith("shifts.") and request.path.startswith("/api/"):
             return _json_api_unauth()
         from urllib.parse import quote
+
         next_url = request.path
         if request.query_string:
             next_url = request.full_path
-            if next_url.endswith('?'):
+            if next_url.endswith("?"):
                 next_url = next_url[:-1]
-        return redirect(url_for(login_manager.login_view or 'auth.login') + '?next=' + quote(next_url, safe=''))
-
-
+        return redirect(url_for(login_manager.login_view or "auth.login") + "?next=" + quote(next_url, safe=""))
 
     # C7 login/logout formaları üçün sessiya əsaslı CSRF tokeni.
     app.jinja_env.globals["csrf_token"] = csrf_token
 
-    # C7: menyu, vəzifə adı və növbə nişanı üçün şablon dəyişənləri
-    from . import sablon
-    from .novbe import aktiv_novbe_nisani
+    # E1: növbə backend API
+    from .shifts import aktiv_novbe_tap, bp as shifts_bp
 
-    sablon.qos(app, aktiv_novbe=aktiv_novbe_nisani)
+    app.register_blueprint(shifts_bp)
+
+    # C7: menyu, vəzifə adı və aktiv növbə nişanı üçün şablon dəyişənləri
+    from . import sablon
+
+    sablon.qos(
+        app,
+        aktiv_novbe=lambda: aktiv_novbe_tap(app.config["DB_PATH"]),
+    )
 
     # D3: zavod planı (/plan)
     from .plan import bp as plan_bp
@@ -77,12 +83,8 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(plan_bp)
 
     from .struktur import bp as struktur_bp
+
     app.register_blueprint(struktur_bp)
-
-    # E1: növbə backend API
-    from .shifts import bp as shifts_bp
-
-    app.register_blueprint(shifts_bp)
 
     # E4: nasazlıq backend API
     from .faults import bp as faults_bp
