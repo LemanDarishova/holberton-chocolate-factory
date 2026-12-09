@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""E7 — 1 həftəlik nümunə məlumat (növbələr, 18 nasazlıq / 16 bağlı, anbar hərəkətləri)."""
+"""E7 — 1 hefteik numune melumat (novbeler, 18 nasazliq / 16 bagli, anbar hereketleri)."""
 
 from __future__ import annotations
 
 import os
-import sys
 import sqlite3
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -22,6 +22,28 @@ def _iso(days_ago: int, hour: int = 8, minute: int = 0) -> str:
 
 def _pick_rows(conn: sqlite3.Connection, sql: str) -> list[sqlite3.Row]:
     return conn.execute(sql).fetchall()
+
+
+def _resolve_equipment_and_component(
+    eq_by_tag: dict[str, sqlite3.Row],
+    fallback_eq: list[sqlite3.Row],
+    comps_by_eq: dict[str, list[sqlite3.Row]],
+    preferred_eq: str,
+    comp_category: str | None,
+    idx: int,
+) -> tuple[str, str | None]:
+    eq_row = eq_by_tag.get(preferred_eq) or fallback_eq[idx % len(fallback_eq)]
+    eq_tag = eq_row["tag"]
+    eq_comps = comps_by_eq.get(eq_tag) or []
+
+    if comp_category:
+        matching = [c for c in eq_comps if c["kateqoriya"] == comp_category]
+        if matching:
+            return eq_tag, matching[idx % len(matching)]["tag"]
+
+    if eq_comps:
+        return eq_tag, eq_comps[idx % len(eq_comps)]["tag"]
+    return eq_tag, None
 
 
 def seed_e7(db_path: Path) -> dict[str, int]:
@@ -52,7 +74,7 @@ def seed_e7(db_path: Path) -> dict[str, int]:
             users_by_role.setdefault(r["vezife_kodu"], []).append(r["id"])
 
         if not all_user_ids:
-            raise RuntimeError("Bazada aktiv istifadəçi yoxdur. Əvvəlcə `py seed.py` işlədin.")
+            raise RuntimeError("Bazada aktiv istifadeci yoxdur. Evvelce `py seed.py` isledin.")
 
         reis_ids = users_by_role.get("NOV_REIS") or all_user_ids
         oper_ids = users_by_role.get("OPER") or all_user_ids
@@ -63,21 +85,20 @@ def seed_e7(db_path: Path) -> dict[str, int]:
             or all_user_ids
         )
 
-        equipment_rows = _pick_rows(conn, "SELECT tag, zona_kodu FROM equipment ORDER BY tag")
+        equipment_rows = _pick_rows(conn, "SELECT tag, ad, zona_kodu, tip, kritiklik FROM equipment ORDER BY tag")
         if not equipment_rows:
-            raise RuntimeError("Bazada qurğu yoxdur. Əvvəlcə `py seed.py` işlədin.")
+            raise RuntimeError("Bazada qurgu yoxdur. Evvelce `py seed.py` isledin.")
+        eq_by_tag = {r["tag"]: r for r in equipment_rows}
 
-        comp_rows = _pick_rows(conn, "SELECT tag, qurgu_tag, kateqoriya FROM components ORDER BY tag")
+        comp_rows = _pick_rows(conn, "SELECT tag, qurgu_tag, kateqoriya, ad FROM components ORDER BY tag")
         comps_by_eq: dict[str, list[sqlite3.Row]] = {}
         for c in comp_rows:
             comps_by_eq.setdefault(c["qurgu_tag"], []).append(c)
 
         ft_rows = _pick_rows(conn, "SELECT kod, kateqoriya, ad, kime_oturulur FROM fault_types ORDER BY kod")
         if not ft_rows:
-            raise RuntimeError("Bazada nasazlıq növü (fault_types) yoxdur.")
-        ft_by_cat: dict[str, list[sqlite3.Row]] = {}
-        for ft in ft_rows:
-            ft_by_cat.setdefault(ft["kateqoriya"], []).append(ft)
+            raise RuntimeError("Bazada nasazliq novu (fault_types) yoxdur.")
+        ft_by_code = {r["kod"]: r for r in ft_rows}
 
         spare_rows = _pick_rows(conn, "SELECT kod FROM spare_parts ORDER BY kod")
 
@@ -99,59 +120,237 @@ def seed_e7(db_path: Path) -> dict[str, int]:
             )
             shift_ids.append(cur.lastrowid)
 
-        repeat_eq = equipment_rows[0]["tag"]
-        second_eq = equipment_rows[min(1, len(equipment_rows) - 1)]["tag"]
-
-        fault_specs = [
-            (repeat_eq, "baglandi", 1, 18, "Qızdırıcı/mühərrik qızması", "Termo-kontakt və sensor yoxlanıldı, soyutma bərpa edildi"),
-            (repeat_eq, "baglandi", 1, 25, "Qızdırıcı/mühərrik qızması və dayanma", "Yük artımı aradan qaldırıldı, nominal rejim bərpa olundu"),
-            (repeat_eq, "baglandi", 0, 12, "Kəmər/ötürmə sürüşməsi və səs", "Dartılma tənzimləndi, rulman/ötürmə yoxlanıldı"),
-            (repeat_eq, "baglandi", 1, 30, "Qızdırıcı/mühərrik qızması və səs", "Əlaqə sıxacları bərkidildi, sınaq işə salınması edildi"),
-            (second_eq, "baglandi", 1, 20, "Təzyiq/axın dalğalanması", "Klapan/nasos xətti təmizləndi, təzyiq normaya qaytarıldı"),
-            (second_eq, "baglandi", 0, 10, "Sensor siqnalının kəsilməsi", "Kabel birləşməsi bərpa edildi, kalibrləmə yoxlanıldı"),
-            (second_eq, "baglandi", 1, 35, "Təzyiq/axın dalğalanması və dayanma", "Kipləyici dəyişdirildi, sızma yoxlanıldı"),
-        ]
-
-        extra_specs = [
-            ("baglandi", 1, 22, "Mühərrik işə düşmür", "Qoruyucu və kontakt qrupu bərpa edildi"),
-            ("baglandi", 0, 8, "Temperatur göstəricisi gecikir", "Sensor mövqeyi düzəldildi"),
-            ("baglandi", 1, 40, "Konveyer dayanması", "Reduktor yağı əlavə edildi, mexanizm yoxlandı"),
-            ("baglandi", 0, 14, "Vibrasiya artması", "Bərkitmə boltları çəkildi"),
-            ("baglandi", 1, 16, "Hava təzyiqinin düşməsi", "Pnevmatik xəttdə sızma aradan qaldırıldı"),
-            ("baglandi", 0, 9, "Siqnal xətası", "İdarəetmə dövrəsi sıfırlandı"),
-            ("baglandi", 1, 28, "Yükləmə mexanizmi ilişməsi", "Yol təmizləndi, hərəkət bərpa edildi"),
-            ("baglandi", 0, 11, "Dozaj qeyri-dəqiqliyi", "Tənzimləmə kalibrləndi"),
-            ("baglandi", 1, 19, "İstilik itkisi", "İzolyasiya və qapaq bağlanması yoxlandı"),
-            ("icrada", 1, None, None, None),
-            ("aciq", 1, None, None, None),
+        # Her nasazliq ucun nov_kodu, qurgu, komponent, tesvir, sebeb ve gorulen_is uygundur.
+        # Eyni qurguda (Z01-CNV-01 ve Z02-QOV-01) tekrarlanan hadiseler saxlanilir.
+        fault_cases = [
+            (
+                "Z01-CNV-01",
+                "NZ-KMR-01",
+                "Kəmər / konveyer lenti",
+                "baglandi",
+                1,
+                18,
+                "Paxla qebul konveyerinin lenti yuk altinda surusur, mehsul axini lengiyir.",
+                "Lent dartilmasinin zeiflemesi ve baraban sethinde yapisqan qaliq",
+                "Dartici boltlari tenzimlenildi, lent ve baraban sethi temizlenib yoxlanildi",
+            ),
+            (
+                "Z01-CNV-01",
+                "NZ-KMR-01",
+                "Kəmər / konveyer lenti",
+                "baglandi",
+                1,
+                14,
+                "Qebul konveyerinde lent yeniden surusmeye basladi, xett muveqqeti dayandirildi.",
+                "Konveyer lentinin dartma mexanizminin bosalmasi",
+                "Dartma tenzimlemesi tekrar sazlandi ve yuk altinda sira sinaq kecirildi",
+            ),
+            (
+                "Z01-CNV-01",
+                "NZ-RUL-02",
+                "Rulman",
+                "baglandi",
+                1,
+                25,
+                "Konveyer bas barabaninin rulman yataginda temperatur normadan yuxari qalxdi.",
+                "Rulman daxilinde yaglanmanin azalmasi ve artiq mexaniki surtunme",
+                "Rulman yaglandi, temperatur sensoru ile qizma rejimi nezarete goturuldu",
+            ),
+            (
+                "Z02-QOV-01",
+                "NZ-MOT-01",
+                "Elektrik mühərriki",
+                "baglandi",
+                1,
+                22,
+                "Qovurma barabani muherrikinin korpusunda qizma qeyde alindi.",
+                "Havalandirma kanallarinda kakao qabigi tozu yigilmasi ve yuk artimi",
+                "Muherrikin soyutma qanadlari temizlendi, cereyan ve temperatur olculdu",
+            ),
+            (
+                "Z02-QOV-01",
+                "NZ-MOT-01",
+                "Elektrik mühərriki",
+                "baglandi",
+                1,
+                20,
+                "Qovurma aparatinda muherrik qizması yeniden musahide olundu.",
+                "Xett gerginliyindeki dalgalanma ve baraban yukunun normadan artiq olmasi",
+                "Elektrik qidalanma elaqeleri sixildi, partiya hecmi normaya salindi",
+            ),
+            (
+                "Z02-QOV-01",
+                "NZ-SEN-03",
+                "Sensor",
+                "baglandi",
+                0,
+                10,
+                "Qovurma temperaturunun gosterici paneldeki reqemleri dalgalanir.",
+                "Temperatur sensorunun naqil birlesmesinde bosluq",
+                "Sensor klemmalari berkitildi ve gosterici sabitlesdirildi",
+            ),
+            (
+                "Z02-ELK-01",
+                "NZ-MOT-02",
+                "Elektrik mühərriki",
+                "baglandi",
+                1,
+                16,
+                "Elek qurgusunun vibrasiya muherrikinde yad ses ve titreme yarandi.",
+                "Muherrik bercaqlarinin bosalmasi ve disbalans",
+                "Bercaklar sixildi, muherrik dayagi yoxlanilib islek veziyyete qaytarildi",
+            ),
+            (
+                "Z02-SIR-01",
+                "NZ-KMR-02",
+                "Kəmər / konveyer lenti",
+                "baglandi",
+                1,
+                35,
+                "Siralama xettinin lenti qirildi ve xett dayandirildi.",
+                "Lent sethinde uzunmuddetli asınma ve keskin kenarli cismin ilismesi",
+                "Zedelenmis lent hissesi berpa olundu/deyisdirildi, xett senedlesdirildi",
+            ),
+            (
+                "Z03-CAT-01",
+                "NZ-RED-02",
+                "Reduktor",
+                "baglandi",
+                0,
+                12,
+                "Catladici reduktorunun govdesinden yag sizmasi askar edildi.",
+                "Reduktor kipkacinin asınması ve yag seviyyesinin yuxari olmasi",
+                "Kipkac yoxlanildi, sizma yeri temizlenib yag seviyyesi normaya getirildi",
+            ),
+            (
+                "Z03-WIN-01",
+                "NZ-VAL-03",
+                "Klapan",
+                "baglandi",
+                1,
+                15,
+                "Winnower hava xettindeki klapanda pnevmatik hava sizmasi esidildi.",
+                "Hava fitinqinin bosalmasi ve sızdırmazliq halqasinin asınması",
+                "Hava xetti birlesmeleri berkitildi ve tezyiq itkisi aradan qaldirildi",
+            ),
+            (
+                "Z03-VEL-01",
+                "NZ-RUL-03",
+                "Rulman",
+                "baglandi",
+                1,
+                19,
+                "Vibrasiyali elek rulmaninda bosluq ve artiq vibrasiya yaranib.",
+                "Rulman yuvasi oturacaginda bosluq ve is rejiminin vibrasiyasi",
+                "Rulman oturacagi yoxlanildi, berkitme elementleri sazlandi",
+            ),
+            (
+                "Z04-UYU-01",
+                "NZ-MOT-03",
+                "Elektrik mühərriki",
+                "baglandi",
+                1,
+                24,
+                "Uyuducu muherrikinin istilik/asiri cereyan qorumasi atdi.",
+                "Xammal beslemesinin suretli verilmesi sebebinden muherrikin asiri yuklenmesi",
+                "Qoruyucu rele yoxlanildi, besleme sureti tenzimlenib muherrik isedi",
+            ),
+            (
+                "Z04-RAF-01",
+                "NZ-RED-01",
+                "Reduktor",
+                "baglandi",
+                1,
+                21,
+                "Rulonlu rafinator reduktorundan kukunltulu ses ve titreme geldi.",
+                "Disli carx ilismesinin pozulmasi ve yag ozluluyunun deyismesi",
+                "Reduktor yagi yoxlanildi, bercaqlar berkitildi ve sessiz isleme berpa edildi",
+            ),
+            (
+                "Z05-KON-01",
+                "NZ-NAS-01",
+                "Nasos",
+                "baglandi",
+                0,
+                11,
+                "Konse bagli kitle sirkulyasiya nasosunun salnikinden sizma bas verdi.",
+                "Nasos salnikinin asınması ve tezyiqin qisa muddet artmasi",
+                "Salnik sixildi, sizma dayandirildi ve nasos is rejimi yoxlanildi",
+            ),
+            (
+                "Z05-CEN-01",
+                "NZ-NAS-02",
+                "Nasos",
+                "baglandi",
+                1,
+                17,
+                "Kutle ceninin verilis nasosunda mehsuldarliq asagi dusdu.",
+                "Emme xettinde qati kitle qaliginin yigilmasi",
+                "Nasos boslugu ve emme xetti temizlendi, axin normaya qaytarildi",
+            ),
+            (
+                "Z04-TRZ-01",
+                "NZ-SEN-02",
+                "Sensor",
+                "baglandi",
+                0,
+                9,
+                "Dozalama terezisinin ceki sensorundan siqnal daxil olmur.",
+                "Sensor kabelinin zedelenmesi ve ya konnektorun aralanmasi",
+                "Konnektor berkitildi, kabel xetti yoxlanilib siqnal berpa edildi",
+            ),
+            (
+                "Z02-QOV-01",
+                "NZ-FRC-01",
+                "Tezlik çeviricisi",
+                "icrada",
+                1,
+                None,
+                "Qovurma aparatini idare eden tezlik ceviricisinde xeta kodu gorunur.",
+                None,
+                None,
+            ),
+            (
+                "Z01-CNV-01",
+                "NZ-MOT-04",
+                "Elektrik mühərriki",
+                "aciq",
+                1,
+                None,
+                "Qebul konveyerinin muherriki start duymesine basildiqda ise dusmur.",
+                None,
+                None,
+            ),
         ]
 
         created_fault_ids: list[int] = []
-        all_items: list[tuple[str, str, int, int | None, str | None, str | None]] = []
-
-        for eq_tag, st, dt, dt_min, cause, work in fault_specs:
-            all_items.append((eq_tag, st, dt, dt_min, cause, work))
-
-        for idx, (st, dt, dt_min, cause, work) in enumerate(extra_specs):
-            eq_tag = equipment_rows[idx % len(equipment_rows)]["tag"]
-            all_items.append((eq_tag, st, dt, dt_min, cause, work))
-
-        for idx, (eq_tag, st, dt, dt_min, cause, work) in enumerate(all_items):
-            eq_comps = comps_by_eq.get(eq_tag) or []
-            comp_row = eq_comps[idx % len(eq_comps)] if eq_comps else None
-            comp_tag = comp_row["tag"] if comp_row else None
-
-            if comp_row and comp_row["kateqoriya"] in ft_by_cat:
-                ft_row = ft_by_cat[comp_row["kateqoriya"]][idx % len(ft_by_cat[comp_row["kateqoriya"]])]
-            else:
-                ft_row = ft_rows[idx % len(ft_rows)]
+        for idx, (
+            pref_eq,
+            ft_code,
+            comp_cat,
+            st,
+            dt,
+            dt_min,
+            desc_text,
+            cause,
+            work,
+        ) in enumerate(fault_cases):
+            ft_row = ft_by_code.get(ft_code) or ft_rows[idx % len(ft_rows)]
+            eq_tag, comp_tag = _resolve_equipment_and_component(
+                eq_by_tag=eq_by_tag,
+                fallback_eq=equipment_rows,
+                comps_by_eq=comps_by_eq,
+                preferred_eq=pref_eq,
+                comp_category=comp_cat,
+                idx=idx,
+            )
 
             acan_id = oper_ids[idx % len(oper_ids)]
             texnik_id = None if st == "aciq" else tech_ids[idx % len(tech_ids)]
             day_ago = 6 - (idx % 7)
             opened_at = _iso(day_ago, 9 + (idx % 8), 10)
             closed_at = _iso(day_ago, 10 + (idx % 8), 45) if st == "baglandi" else None
-            tesvir = f"{TAG_MARKER} {eq_tag} ({ft_row['kod']}) - {ft_row['ad']} (#{idx + 1})"
+            tesvir = f"{TAG_MARKER} {desc_text}"
 
             cur = conn.execute(
                 """
@@ -254,7 +453,7 @@ def main() -> int:
     _stdout_safe()
     db_path = Path(os.environ.get("ZAVOD_DB") or DB_YOLU)
     stats = seed_e7(db_path)
-    print("E7 nümunə məlumat əlavə edildi:", stats)
+    print("E7 numune melumat elave edildi:", stats)
     return 0
 
 
