@@ -1279,6 +1279,7 @@ def swagger_ui():
         {url: '/openapi/anbar.yaml', name: 'Stock'},
         {url: '/openapi/f3.yaml', name: 'Shift Summary (AI)'},
         {url: '/openapi/f2.yaml', name: 'Alerts (F2)'},
+        {url: '/openapi/f4.yaml', name: 'Dashboard (F4)'},
       ],
       dom_id: '#swagger-ui',
       presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
