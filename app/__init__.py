@@ -91,6 +91,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(faults_bp)
 
+    # F1: AI oxşar nasazlıq axtarışı backend API
+    from .f1 import bp as f1_bp
+
+    app.register_blueprint(f1_bp)
+
     # E4: nasazlıq ekranları (/nasazliq/...), məlumatı E4-ün API-sindən alır
     from .nasazliq import bp as nasazliq_bp
 

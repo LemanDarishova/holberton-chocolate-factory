@@ -1263,22 +1263,27 @@ def swagger_ui():
 <html>
 <head>
   <meta charset='utf-8'/>
-  <title>E1 Swagger</title>
+  <title>Chocolate Factory Swagger</title>
   <link rel='stylesheet' href='https://unpkg.com/swagger-ui-dist@5/swagger-ui.css'>
 </head>
 <body>
   <div id='swagger-ui'></div>
   <script src='https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js'></script>
+  <script src='https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js'></script>
   <script>
     window.ui = SwaggerUIBundle({
-      url: '/openapi/e1.yaml',
+      urls: [
+        {url: '/openapi/e1.yaml', name: 'Shifts'},
+        {url: '/openapi/e4.yaml', name: 'Faults'},
+        {url: '/openapi/f1.yaml', name: 'AI Similar Faults'},
+      ],
       dom_id: '#swagger-ui',
-      presets: [SwaggerUIBundle.presets.apis],
-      layout: 'BaseLayout',
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout: 'StandaloneLayout',
       withCredentials: true
     });
   </script>
-  <p style='padding:12px;font-family:sans-serif'>Qeyd: Swagger UI CDN-dən yüklənir. API sorğuları üçün əvvəlcə /login ilə sessiya açın, sonra POST sorğularında X-CSRF-Token header-i və ya body-də csrf_token göndərin. Token: GET /api/shifts/csrf</p>
+  <p style='padding:12px;font-family:sans-serif'>Qeyd: Swagger UI CDN-dən yüklənir. API sorğuları üçün əvvəlcə /login ilə sessiya açın, sonra POST sorğularında X-CSRF-Token header-i və ya body-də csrf_token göndərin. Token: GET /api/shifts/csrf və ya GET /api/faults/csrf</p>
 </body>
 </html>"""
     return Response(html, mimetype='text/html')
