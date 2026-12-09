@@ -204,3 +204,205 @@ def tarixce():
 @selahiyyet_lazim("novbe")
 def detal(novbe_id):
     return _sehife("detal", f"Növbə №{novbe_id}", "tarixce", novbe_id=novbe_id)
+
+def _hesabat_melumatini_topla(db, novbe_id: int | None = None):
+    if novbe_id is not None:
+        novbe = db.execute(
+            """
+            SELECT s.*, u.ad AS reis_adi
+            FROM shifts s
+            LEFT JOIN users u ON u.id = s.novbe_reisi_id
+            WHERE s.id = ?
+            """,
+            (novbe_id,),
+        ).fetchone()
+        if novbe is None:
+            return None
+    else:
+        novbe = db.execute(
+            """
+            SELECT s.*, u.ad AS reis_adi
+            FROM shifts s
+            LEFT JOIN users u ON u.id = s.novbe_reisi_id
+            ORDER BY
+                CASE WHEN s.status IN ('qebulda', 'aciq', 'tehvilde') THEN 0 ELSE 1 END,
+                s.id DESC
+            LIMIT 1
+            """
+        ).fetchone()
+
+    novbeler = db.execute(
+        """
+        SELECT id, briqada, baslama, bitme, status
+        FROM shifts
+        ORDER BY id DESC
+        LIMIT 50
+        """
+    ).fetchall()
+
+    if novbe is None:
+        return {
+            "novbe": None,
+            "novbeler": [dict(r) for r in novbeler],
+            "pencere": None,
+            "tehvil": None,
+            "istehsal": [],
+            "istehsal_cemi": 0.0,
+            "dayanmalar": [],
+            "ceklistler": [],
+            "is_jurnali": [],
+            "nasazliqlar": [],
+            "xetalar": [],
+        }
+
+    novbe_dict = dict(novbe)
+    pencere = novbe_pencere(novbe_dict.get("baslama"))
+
+    tehvil_row = db.execute(
+        """
+        SELECT h.*, uv.ad AS veren_adi, uq.ad AS qebul_eden_adi
+        FROM handovers h
+        LEFT JOIN users uv ON uv.id = h.veren_id
+        LEFT JOIN users uq ON uq.id = h.qebul_eden_id
+        WHERE h.shift_id = ?
+        """,
+        (novbe_dict["id"],),
+    ).fetchone()
+    tehvil_dict = dict(tehvil_row) if tehvil_row else None
+
+    istehsal_rows = []
+    istehsal_cemi = 0.0
+    dayanma_rows = []
+    if tehvil_dict:
+        istehsal_rows = [
+            dict(r)
+            for r in db.execute(
+                """
+                SELECT mehsul, miqdar_kq
+                FROM handover_production
+                WHERE handover_id = ?
+                ORDER BY id ASC
+                """,
+                (tehvil_dict["id"],),
+            ).fetchall()
+        ]
+        istehsal_cemi = sum(float(r["miqdar_kq"] or 0) for r in istehsal_rows)
+        dayanma_rows = [
+            dict(r)
+            for r in db.execute(
+                """
+                SELECT sebeb, baslama, bitme
+                FROM handover_stops
+                WHERE handover_id = ?
+                ORDER BY id ASC
+                """,
+                (tehvil_dict["id"],),
+            ).fetchall()
+        ]
+
+    ceklist_rows = [
+        dict(r)
+        for r in db.execute(
+            """
+            SELECT sc.*, p.ad AS post_adi, c.bend AS bend_metni, u.ad AS istifadeci_adi
+            FROM shift_checks sc
+            LEFT JOIN posts p ON p.kod = sc.post_kodu
+            LEFT JOIN checklist c ON c.id = sc.bend_id
+            LEFT JOIN users u ON u.id = sc.user_id
+            WHERE sc.shift_id = ?
+            ORDER BY sc.post_kodu ASC, sc.id ASC
+            """,
+            (novbe_dict["id"],),
+        ).fetchall()
+    ]
+
+    is_jurnali_rows = [
+        dict(r)
+        for r in db.execute(
+            """
+            SELECT wl.*, u.ad AS istifadeci_adi, eq.ad AS qurgu_adi
+            FROM work_logs wl
+            LEFT JOIN users u ON u.id = wl.user_id
+            LEFT JOIN equipment eq ON eq.tag = wl.qurgu_tag
+            WHERE wl.shift_id = ?
+            ORDER BY wl.id ASC
+            """,
+            (novbe_dict["id"],),
+        ).fetchall()
+    ]
+
+    baslama_vaxt = novbe_dict.get("baslama") or ""
+    bitme_vaxt = novbe_dict.get("bitme")
+    if bitme_vaxt:
+        nasazliq_rows = [
+            dict(r)
+            for r in db.execute(
+                """
+                SELECT f.*, eq.ad AS qurgu_adi, ft.ad AS nov_adi
+                FROM faults f
+                LEFT JOIN equipment eq ON eq.tag = f.qurgu_tag
+                LEFT JOIN fault_types ft ON ft.kod = f.nov_kodu
+                WHERE f.acilma >= ? AND f.acilma <= ?
+                ORDER BY f.id DESC
+                """,
+                (baslama_vaxt, bitme_vaxt),
+            ).fetchall()
+        ]
+    else:
+        nasazliq_rows = [
+            dict(r)
+            for r in db.execute(
+                """
+                SELECT f.*, eq.ad AS qurgu_adi, ft.ad AS nov_adi
+                FROM faults f
+                LEFT JOIN equipment eq ON eq.tag = f.qurgu_tag
+                LEFT JOIN fault_types ft ON ft.kod = f.nov_kodu
+                WHERE f.acilma >= ?
+                ORDER BY f.id DESC
+                """,
+                (baslama_vaxt,),
+            ).fetchall()
+        ]
+
+    return {
+        "novbe": novbe_dict,
+        "novbeler": [dict(r) for r in novbeler],
+        "pencere": pencere,
+        "tehvil": tehvil_dict,
+        "istehsal": istehsal_rows,
+        "istehsal_cemi": istehsal_cemi,
+        "dayanmalar": dayanma_rows,
+        "ceklistler": ceklist_rows,
+        "is_jurnali": is_jurnali_rows,
+        "nasazliqlar": nasazliq_rows,
+        "xetalar": [],
+    }
+
+
+@bp.get("/novbe/hesabat")
+@selahiyyet_lazim("novbe")
+def hesabat():
+    from flask import request
+
+    novbe_id_raw = request.args.get("novbe_id", "").strip()
+    novbe_id: int | None = None
+    if novbe_id_raw:
+        if not novbe_id_raw.isdigit():
+            abort(400)
+        novbe_id = int(novbe_id_raw)
+
+    try:
+        with _db() as db:
+            data = _hesabat_melumatini_topla(db, novbe_id=novbe_id)
+    except sqlite3.Error:
+        abort(500)
+
+    if data is None:
+        abort(404)
+
+    return render_template(
+        "novbe/hesabat.html",
+        basliq="Növbə hesabatı",
+        tab="hesabat",
+        **data,
+    )
