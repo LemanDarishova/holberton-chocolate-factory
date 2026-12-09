@@ -19,24 +19,94 @@ import os
 import re
 
 from flask import Blueprint, current_app, render_template, request
-from flask_login import login_required
+import sqlite3
+from collections import defaultdict
+from contextlib import closing
+
+from flask_login import current_user, login_required
+
+from .faults import _scope_clause
+from .models import connect
 
 bp = Blueprint("plan", __name__)
 
 PLAN_EN, PLAN_HUNDUR = 836, 490
 GORUNUSLER = ("gigiyena", "veziyyet")
-SUSMA_GORUNUS = "gigiyena"
+SUSMA_GORUNUS = "veziyyet"
 ZONA_KODU = re.compile(r"Z\d{2}")
 SUAL_HERF = re.compile(r"\w\?\w")  # “Q?bul”: fayl UTF-8 olmadan saxlanıb, hərf itib
 
 
-def zona_veziyyetleri():
-    """E8 (T1) üçün qarmaq. Hələ qoşulmayıb, ona görə None qaytarır.
+def live_snapshot():
+    """Zonaların vəziyyəti, görünən nasazlıqlar və cari post operatorları."""
+    states = {}
+    faults = defaultdict(list)
+    operators = defaultdict(list)
 
-    E8 açıq nasazlıqlara görə lüğət qaytarsın: {"Z05": "dayanma", "Z03": "nasazliq"}.
-    Lüğətdə olmayan, postu olan zona “normal” (yaşıl), postu olmayan zona boz görünür.
-    """
-    return None
+    with closing(connect(current_app.config["DB_PATH"])) as db:
+        # Hər üç sorğu bazanın eyni andakı vəziyyətini oxuyur.
+        db.execute("BEGIN")
+
+        state_rows = db.execute("""
+            SELECT
+                e.zona_kodu,
+                MAX(f.dayanma) AS stopped
+            FROM faults AS f
+            JOIN equipment AS e ON e.tag = f.qurgu_tag
+            WHERE f.status <> 'baglandi'
+            GROUP BY e.zona_kodu
+        """)
+
+        for row in state_rows:
+            states[row["zona_kodu"]] = (
+                "dayanma" if row["stopped"] else "nasazliq"
+            )
+
+        # Kartda E4 modulunun eyni görünüş icazələri tətbiq olunur.
+        scope, params = _scope_clause(
+            db,
+            current_user.vezife_kodu,
+            int(current_user.id),
+        )
+
+        fault_sql = """
+            SELECT
+                e.zona_kodu,
+                f.id,
+                f.qurgu_tag,
+                f.tesvir
+            FROM faults AS f
+            JOIN equipment AS e ON e.tag = f.qurgu_tag
+            JOIN fault_types AS ft ON ft.kod = f.nov_kodu
+            WHERE f.status <> 'baglandi'
+        """
+        if scope:
+            fault_sql += " AND (" + scope + ")"
+
+        fault_sql += " ORDER BY f.id DESC"
+
+        for row in db.execute(fault_sql, params):
+            faults[row["zona_kodu"]].append(dict(row))
+
+        operator_rows = db.execute("""
+            SELECT DISTINCT
+                p.kod,
+                p.zonalar,
+                u.id,
+                u.ad
+            FROM shift_checks AS sc
+            JOIN shifts AS s ON s.id = sc.shift_id
+            JOIN users AS u ON u.id = sc.user_id
+            JOIN posts AS p ON p.kod = sc.post_kodu
+            WHERE s.status = 'aciq'
+            ORDER BY p.kod, u.ad
+        """)
+
+        for row in operator_rows:
+            for zone_code in ZONA_KODU.findall(row["zonalar"]):
+                operators[zone_code].append(f"{row['kod']} · {row['ad']}")
+
+    return states, faults, operators
 
 
 def _docs_qovlugu():
@@ -164,12 +234,20 @@ def plan_melumati():
         if yad or not ZONA_KODU.findall(p["zonalar"]):
             xeberdarliqlar.append(f"06_postlar.csv: {p['kod'] or '?'} postunun zonaları 01_zonalar.csv ilə uyğun deyil ({p['zonalar'] or 'boş'}).")
 
-    veziyyet = zona_veziyyetleri()
+    try:
+        veziyyet, faults, operators = live_snapshot()
+    except sqlite3.Error:
+        current_app.logger.exception("Zavod planının canlı məlumatı oxunmadı")
+        veziyyet, faults, operators = None, {}, {}
     zonalar, qutular = [], {}
     for z in zonalar_csv:
         z = dict(z)
-        bagli = (veziyyet or {}).get(z["kod"])
-        z["veziyyet"] = bagli or ("normal" if z.get("post_var") == "bəli" else "")
+        zone_code = z["kod"]
+        z["veziyyet"] = (
+            veziyyet.get(zone_code, "normal") if veziyyet is not None else ""
+        )
+        z["faults"] = faults.get(zone_code, [])
+        z["operators"] = operators.get(zone_code, [])
         z["qurgular"] = None if qurgular is None else [q for q in qurgular if q["zona_kodu"] == z["kod"]]
         z["postlar"] = None if postlar is None else [p for p in postlar if z["kod"] in ZONA_KODU.findall(p["zonalar"])]
         z["qurgu_qeydi"], z["post_qeydi"] = qurgu_qeydi, post_qeydi
