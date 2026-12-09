@@ -71,11 +71,14 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     # C7: menyu, vəzifə adı və aktiv növbə nişanı üçün şablon dəyişənləri
     from . import sablon
+    from .anbar import xeberdarliq_sayi, xeberdarliq_url
     from .novbe import aktiv_novbe_nisani
 
     # Nişan növbənin qrafikdəki yerini ən yaxın növbə dəyişməsinə görə yazır:
     # 06:55-də açılan növbə "07:00–15:00"-dır, "23:00–07:00" yox (E2).
-    sablon.qos(app, aktiv_novbe=aktiv_novbe_nisani)
+    # 🔔: ANBARDAR və BAS_MUH minimumdan aşağı hissələrin sayını görür (E6).
+    sablon.qos(app, aktiv_novbe=aktiv_novbe_nisani,
+               xeberdarliq_sayi=xeberdarliq_sayi, xeberdarliq_url=xeberdarliq_url)
 
     # D3: zavod planı (/plan)
     from .plan import bp as plan_bp
@@ -95,6 +98,13 @@ def create_app(test_config: dict | None = None) -> Flask:
     from .f1 import bp as f1_bp
 
     app.register_blueprint(f1_bp)
+
+    # E5, E6, F5: anbar API-si (/api/stock/...) və ekranları (/anbar/...)
+    from .stock import bp as stock_bp
+    from .anbar import bp as anbar_bp
+
+    app.register_blueprint(stock_bp)
+    app.register_blueprint(anbar_bp)
 
     # E4: nasazlıq ekranları (/nasazliq/...), məlumatı E4-ün API-sindən alır
     from .nasazliq import bp as nasazliq_bp

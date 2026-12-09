@@ -106,3 +106,11 @@ button.tab.on { border-bottom-color: var(--esas); }
 .nz-ai-faiz { flex: none; font-weight: 700; color: var(--mavi-metn); }
 .nz-ai-faiz.zeif { font-weight: 600; color: var(--zeif); }
 .nz-ai-qeyd, .nz-ai-ipucu { margin: 0; }
+
+/* ---------- E6 · Kartda işlədilən ehtiyat hissələr ---------- */
+.nz-ehtiyat-siyahi { gap: 0; }
+.nz-ehtiyat-setir {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px;
+  padding: 8px 0; border-bottom: 1px solid var(--xett-acig);
+}
+.nz-ehtiyat-setir:last-child { border-bottom: 0; }

@@ -189,6 +189,7 @@ def _sehife(ekran, basliq, **elave):
         "yaza_biler": icaze_var(rol, "nasazliq", "yaz"),
         "login_url": url_for("auth.login"),
         "ehtiyat_url": EHTIYAT_URL if _marsrut_var(EHTIYAT_URL) else "",
+        "anbar_oxu": icaze_var(rol, "anbar", "oxu") and _marsrut_var("/api/stock/moves"),
         "struktur_url": STRUKTUR_URL if _marsrut_var(STRUKTUR_URL) else "",
         "novbe_url": "/novbe/qebul" if _marsrut_var("/novbe/qebul") else "",
         "struktur": {"zonalar": {}, "qurgular": {}, "komponentler": {}},

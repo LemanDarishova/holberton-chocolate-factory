@@ -1276,6 +1276,7 @@ def swagger_ui():
         {url: '/openapi/e1.yaml', name: 'Shifts'},
         {url: '/openapi/e4.yaml', name: 'Faults'},
         {url: '/openapi/f1.yaml', name: 'AI Similar Faults'},
+        {url: '/openapi/anbar.yaml', name: 'Stock'},
       ],
       dom_id: '#swagger-ui',
       presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
@@ -1283,7 +1284,7 @@ def swagger_ui():
       withCredentials: true
     });
   </script>
-  <p style='padding:12px;font-family:sans-serif'>Qeyd: Swagger UI CDN-dən yüklənir. API sorğuları üçün əvvəlcə /login ilə sessiya açın, sonra POST sorğularında X-CSRF-Token header-i və ya body-də csrf_token göndərin. Token: GET /api/shifts/csrf və ya GET /api/faults/csrf</p>
+  <p style='padding:12px;font-family:sans-serif'>Qeyd: Swagger UI CDN-dən yüklənir. API sorğuları üçün əvvəlcə /login ilə sessiya açın, sonra POST sorğularında X-CSRF-Token header-i və ya body-də csrf_token göndərin. Token: GET /api/shifts/csrf, GET /api/faults/csrf və ya GET /api/stock/csrf</p>
 </body>
 </html>"""
     return Response(html, mimetype='text/html')

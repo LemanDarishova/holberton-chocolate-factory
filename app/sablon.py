@@ -18,10 +18,11 @@ Flask-Login hələ yoxdursa da (D4-dən əvvəl) səhifələr açılır, yalnız
 
 Açıq növbə və xəbərdarlıq sayı hazır olanda funksiyaları ötürün:
 
-    sablon.qos(app, aktiv_novbe=aktiv_novbe_tap, xeberdarliq_sayi=xeberdarliq_say)
+    sablon.qos(app, aktiv_novbe=aktiv_novbe_tap, xeberdarliq_sayi=xeberdarliq_say, xeberdarliq_url=xeberdarliq_yeri)
 
-    aktiv_novbe_tap()          → {"briqada": "A", "saat": "07:00–15:00", "status": "açıq"} və ya None
-    xeberdarliq_say(istifadeci) → int
+    aktiv_novbe_tap()            → {"briqada": "A", "saat": "07:00–15:00", "status": "açıq"} və ya None
+    xeberdarliq_say(istifadeci)  → int
+    xeberdarliq_yeri(istifadeci) → "/anbar?asagi=1" və ya None (None: rolun ana səhifəsi + #xeberdarliqlar)
 """
 
 from flask import current_app
@@ -124,7 +125,7 @@ def _girisli_istifadeci():
     return current_user if current_user.is_authenticated else None
 
 
-def qos(app, aktiv_novbe=None, xeberdarliq_sayi=None):
+def qos(app, aktiv_novbe=None, xeberdarliq_sayi=None, xeberdarliq_url=None):
     """Şablon dəyişənlərini tətbiqə qoşur. LoginManager-dən əvvəl və ya sonra çağırmaq olar."""
 
     @app.context_processor
@@ -138,6 +139,7 @@ def qos(app, aktiv_novbe=None, xeberdarliq_sayi=None):
             "rol_adi": ROL_ADLARI.get(rol, rol),
             "aktiv_novbe": aktiv_novbe() if aktiv_novbe else None,
             "xeberdarliq_sayi": xeberdarliq_sayi(current_user) if xeberdarliq_sayi else 0,
-            "xeberdarliq_url": ana_sehife(rol) + "#xeberdarliqlar",
+            "xeberdarliq_url": (xeberdarliq_url(current_user) if xeberdarliq_url else None)
+            or ana_sehife(rol) + "#xeberdarliqlar",
             "planset": rol in PLANSET_ROLLARI,
         }
