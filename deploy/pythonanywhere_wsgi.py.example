@@ -1,0 +1,44 @@
+# Chocolate Factory — PythonAnywhere WSGI konfiqurasiya nümunəsi
+#
+# Quraşdırma:
+# 1. Bu faylı deploy/pythonanywhere_wsgi.py olaraq kopyalayın və ya PythonAnywhere
+#    web panelində "WSGI konfiqurasiya faylı" olaraq göstərin.
+# 2. Environment variables-ı PythonAnywhere web panelində "Environment variables"
+#    bölməsində təyin edin (Git-dən kənar, yalnız sahibə görünür):
+#       CHOCOLATE_FACTORY_ENV=production
+#       SECRET_KEY=< uzun gizli rastgele dəyər >
+#       ZAVOD_DB=/home/chocolatefactory/instance/zavod.db
+#       FLASK_DEBUG=0
+#       (SEED_PASSWORD yalnız ilk seed üçün ixtiyari)
+# 3. Web app-ı Reload edin.
+#
+# Bu .example faylı yalnız nümunəndir;.real WSGI faylı PythonAnywhere web
+# panelində konfiqurasiya edilməlidir.
+
+import os
+import sys
+
+# Repository yolunu sys.path-ə əlavə edin
+PROJECT_HOME = "/home/chocolatefactory/Chocolate-Factory"
+if PROJECT_HOME not in sys.path:
+    sys.path.insert(0, PROJECT_HOME)
+
+# Environment variables-ı app importundan əvvəl yükləyin.
+# python-dotenv artıq requirements.txt-də var (yeni dependency tələb etmir).
+# Yerli developsiyada .env faylı oxunur; PythonAnywhere panelində təyin edilən
+# xüsusi dəyişənlər artıq os.environ-də ola bilər və onlara təcat olmur.
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(PROJECT_HOME, ".env"))
+except Exception:
+    pass
+
+# Production tələbləri app importundan əvvəl təyin edin (default dəyərlər;
+# web panelindəki gerçek dəyərlər_onlar overridden olmur).
+os.environ.setdefault("CHOCOLATE_FACTORY_ENV", "production")
+os.environ.setdefault("FLASK_DEBUG", "0")
+os.environ.setdefault("ZAVOD_DB", "/home/chocolatefactory/instance/zavod.db")
+
+# Mövcud Flask app:app entrypoint istifadə olunur (app/__init__.py-dəki application factory).
+# app.run() çağırılmır, debug mode söndürülür.
+from app import app as application
