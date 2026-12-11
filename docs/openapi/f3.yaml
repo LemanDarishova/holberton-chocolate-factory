@@ -4,10 +4,11 @@ info:
   version: 1.0.0
   description: |
     Cari növbənin qeydlərindən (çeklist problemləri, nasazlıqlar, iş jurnalı, dayanmalar, anbar məxarici)
-    LLM ilə qısa xülasə qaralaması. Bazaya heç nə yazılmır: növbə rəisi ekranda redaktə edib təsdiqləyir,
+    qısa xülasə qaralaması. Bazaya heç nə yazılmır: növbə rəisi ekranda redaktə edib təsdiqləyir,
     mətn təhvil qeydinə düşür və E1-in qaralama/təhvil endpointləri ilə saxlanır.
     Hər bənddə mənbə identifikatorları var; mənbəsiz bənd qaytarılmır.
-    API açarı mühit dəyişənindədir (ANTHROPIC_API_KEY və ya OPENAI_API_KEY + LLM_MODEL); yoxdursa 503.
+    Provayder seçimi mühit dəyişənindədir (LLM_PROVIDER=anthropic|openai|groq|local).
+    local seçilərkdə heç bir xarici API açarı tələb olunmur və HTTP sorğusu göndərilmir.
 servers:
   - url: /
 security:
@@ -55,6 +56,7 @@ paths:
                             url: {type: string, nullable: true, example: /nasazliq/12}
                       dropped: {type: integer, description: mənbəsi olmadığı üçün atılan bəndlər}
                       model: {type: string, example: claude-haiku-5-5}
+                      provider: {type: string, enum: [anthropic, openai, groq, local], example: local}
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}

@@ -107,7 +107,8 @@
   padding: 14px 16px;
   background: #f4f2ed;
   border-radius: 8px;
-  min-width: 220px;
+  min-width: 0;
+  width: 100%;
 }
 .zone-bar .lbl {
   font: 700 11px var(--sriftler);
@@ -118,10 +119,31 @@
 }
 .zone-bar .bar-row {
   display: grid;
-  grid-template-columns: 140px 1fr 60px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   font-size: 13px;
+}
+@media (max-width: 768px) {
+  .zone-bar .bar-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .zone-bar .zone-name {
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zone-bar .bar-track {
+    min-width: 0;
+    width: 100%;
+  }
+  .zone-bar .bar-val {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
 }
 .zone-bar .zone-name {
   font-weight: 600;
@@ -213,11 +235,14 @@
   .mezmun { padding: 14px; }
   .idare-kpi { grid-template-columns: 1fr; }
   .shift-card { grid-template-columns: 1fr; }
-  .zone-bar .bar-row { grid-template-columns: 1fr 60px; }
-  .zone-bar .bar-track { min-width: 120px; }
   #cedvel-nasazliq .t { font-size: 12px; }
   #cedvel-nasazliq .t th,
   #cedvel-nasazliq .t td { padding: 6px 8px; }
+  #panel-dayanma-sañ {
+    display: block;
+    white-space: normal;
+    word-wrap: break-word;
+  }
 }
 
 /* Planşetdə düymələr ən azı 48 px */

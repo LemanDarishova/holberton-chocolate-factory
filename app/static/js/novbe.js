@@ -1026,20 +1026,21 @@
     ? el("a", { class: "chip c-k nv-ai-menbe", href: m.url, target: "_blank", rel: "noopener" }, m.label)
     : chip(m ? m.label : k, "c-k"));
 
-  /** EK04: “AI xülasə hazırla”. Bəndlər redaktə olunur; “Təsdiqlə” mətni qeyd sahəsinə əlavə edir.
+  /** EK04: “Növbə xülasəsi”. Bəndlər redaktə olunur; “Təsdiqlə” mətni qeyd sahəsinə əlavə edir.
    *  Bazaya yalnız E1-in “Qaralama saxla” və ya “Təhvil ver” yazır — təsdiqsiz heç nə yazılmır (F3). */
   function aiXulase(qeyd, f) {
     const konf = M.ai_xulase;
+    const isLocal = konf && konf.provider === "local";
     const ic = el("div", { class: "sutun nv-ai-ic", "aria-live": "polite" });
     const kart = el("section", { class: "card sutun nv-ai" },
-      el("div", { class: "nv-arali" }, el("h2", null, "AI xülasə"), chip("seçimli · F3", "c-k")), ic);
+      el("div", { class: "nv-arali" }, el("h2", null, "Növbə xülasəsi")), ic);
     const izah = (...evvel) => ic.replaceChildren(...evvel,
-      el("p", { class: "mut" }, "Düymə basılanda bu növbənin qeydlərindən qısa xülasə hazırlanır: çeklist problemləri, nasazlıqlar, işlər, dayanmalar, anbar. Növbə rəisi redaktə edib təsdiqləyir; təsdiqsiz heç nə yazılmır."),
-      konf ? mut(`Model: ${konf.model}`, "sm") : mut("Serverdə AI açarı yoxdur, ona görə düymə görünmür.", "sm"));
+      el("p", { class: "mut" }, "Növbə ərzində qeydə alınmış nasazlıqlar, görülən işlər, dayanmalar və anbar əməliyyatları əsasında avtomatik xülasə hazırlayın. Xülasəni redaktə edib təhvil qeydinə əlavə edə bilərsiniz."),
+      konf ? mut(`Xülasə üsulu: ${isLocal ? "avtomatik məlumat emalı" : konf.model}`, "sm") : null);
     izah();
-    if (!konf) return { kart, duyme: null };
 
-    const duyme = el("button", { type: "button", class: "btn" }, "AI xülasə hazırla");
+    const duyme = el("button", { type: "button", class: "btn" },
+      isLocal ? "Avtomatik xülasə hazırla" : "AI ilə xülasə hazırla");
     duyme.addEventListener("click", () => isle(duyme, async () => {
       ic.replaceChildren(mut("Xülasə hazırlanır… Bir neçə saniyə çəkə bilər."));
       let d;
@@ -1083,11 +1084,19 @@
       });
       ciz();
       tesdiqYenile();
-      ic.replaceChildren(
-        el("p", { class: "sm mut" }, `AI ${bendler.length} bənd təklif edir` + (d.dropped ? `; mənbəsi olmayan ${d.dropped} bənd atıldı` : "")
-          + ". Redaktə edin, lazımsızı silin, sonra təsdiqləyin."),
-        siyahi, el("div", { class: "setir" }, tesdiq, legv),
-        mut("Təsdiqləməsəniz heç nə yazılmır. Təsdiqdən sonra mətn qeyd sahəsinə düşür; bazaya “Qaralama saxla” və ya “Təhvil ver” ilə yazılır.", "sm"));
+      if (d.empty) {
+        tesdiq.disabled = true;
+        ic.replaceChildren(
+          el("p", { class: "sm mut" }, "Bu növbə üzrə xülasəyə daxil ediləcək məlumat qeydə alınmayıb."),
+          el("div", { class: "setir" }, tesdiq, legv),
+          mut("Xülasə hazırlamaq üçün əvvəlcə növbə ardıcılığında qeyd, nasazlıq və ya anbar əməliyyatı əlavə edin.", "sm"));
+      } else {
+        ic.replaceChildren(
+          el("p", { class: "sm mut" }, `Xülasə ${bendler.length} bənd hazırdır` + (d.dropped ? `; mənbəsi olmayan ${d.dropped} bənd atıldı` : "")
+            + ". Redaktə edin, lazımsızı silin, sonra təsdiqləyin."),
+          siyahi, el("div", { class: "setir" }, tesdiq, legv),
+          mut("Təsdiqləməsəniz heç nə yazılmır. Təsdiqdən sonra mətn qeyd sahəsinə düşür; bazaya “Qaralama saxla” və ya “Təhvil ver” ilə yazılır.", "sm"));
+      }
     }
     return { kart, duyme };
   }

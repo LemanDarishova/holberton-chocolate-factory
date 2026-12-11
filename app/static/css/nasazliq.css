@@ -35,7 +35,12 @@ button.tab.on { border-bottom-color: var(--esas); }
 .nz-suzgec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .inp.nz-axtar { width: 280px; max-width: 100%; }
 .nz-suzgec .sel { max-width: 220px; }
-.nz-cedvel { padding: 0; overflow: hidden; }
+.nz-cedvel { padding: 0; overflow-x: auto; }
+.nz-cedvel table { min-width: 100%; }
+.nz-cedvel td, .nz-cedvel th { white-space: normal; word-wrap: break-word; }
+@media (max-width: 768px) {
+  .nz-cedvel .t td, .nz-cedvel .t th { font-size: 12px; padding: 6px 8px; }
+}
 .nz-cedvel tbody tr { cursor: pointer; }
 .nz-cedvel tbody tr:hover td { background: #faf8f4; }
 .nz-cedvel td { vertical-align: top; }

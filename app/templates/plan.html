@@ -29,8 +29,9 @@
 {% if m %}
 <div class="plan-duzum">
   <div class="sutun">
-    <div class="plan plan-sahe">
-      {% for z in m.zonalar if z.stil %}
+    <div class="plan-sahe-scroll">
+      <div class="plan plan-sahe">
+        {% for z in m.zonalar if z.stil %}
         <a class="z {{ gigiyena(z.gigiyena_sinfi) if gorunus == 'gigiyena' else zona_veziyyeti(z.veziyyet) }}{% if z.kicik %} z-kicik{% endif %}"
            href="{{ url_for('plan.plan', gorunus=gorunus, zona=z.kod) }}" style="{{ z.stil }}" data-zona="{{ z.kod }}"
            {% if secilmis and secilmis.kod == z.kod %}aria-current="true"{% endif %}
@@ -62,6 +63,7 @@
         <a class="pd" href="{{ url_for('plan.plan', gorunus=gorunus, zona=p.zona) }}" style="{{ p.stil }}"
            title="{{ p.kod }} · {{ p.ad }}" data-post="{{ p.kod }}">{{ p.kod }}</a>
       {% endfor %}
+    </div>
     </div>
 
     <div class="leqend">

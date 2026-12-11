@@ -22,6 +22,7 @@ ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSIYA = "2026-10-21"   # bu versiyada temperature/top_p/top_k göndərilmir
 ANTHROPIC_MODEL = "claude-haiku-5-5"
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 VAXT_LIMITI = 60  # saniyə
 
 
@@ -30,18 +31,27 @@ class LLMXetasi(Exception):
 
 
 def konfiqurasiya() -> dict | None:
-    """{"provider", "model"} və ya None (açar yoxdur, ya da OpenAI üçün model yazılmayıb)."""
+    """{"provider", "model"} və ya None (açar yoxdur, ya da OpenAI/Anthropic/Groq/local üçün model yazılmayıb).
+
+    Heç bir xarici API konfiqurasiya edilməyibsə, lokal xülasə avtomatik aktiv olur.
+    """
     secim = (os.environ.get("LLM_PROVIDER") or "").strip().lower()
     anthropic = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
     openai = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    groq = (os.environ.get("GROQ_API_KEY") or "").strip()
     model = (os.environ.get("LLM_MODEL") or "").strip()
-    if secim not in ("", "anthropic", "openai"):
+    if secim not in ("", "anthropic", "openai", "groq", "local"):
         return None
+    if secim == "local":
+        return {"provider": "local", "model": "local-rule-based"}
     if anthropic and secim in ("", "anthropic"):
         return {"provider": "anthropic", "model": model or ANTHROPIC_MODEL}
     if openai and secim in ("", "openai") and model:
         return {"provider": "openai", "model": model}
-    return None
+    if groq and secim in ("", "groq") and model:
+        return {"provider": "groq", "model": model}
+    # Heç bir xarici API konfiqurasiya edilməyibsə, lokal xülasəyə düşür.
+    return {"provider": "local", "model": "local-rule-based"}
 
 
 def _post(url: str, basliqlar: dict, govde: dict) -> dict:
@@ -56,6 +66,12 @@ def _post(url: str, basliqlar: dict, govde: dict) -> dict:
             metn = xeta.get("message") if isinstance(xeta, dict) else str(xeta)
         except (ValueError, AttributeError):
             metn = ""
+        if exc.code == 429:
+            raise LLMXetasi("AI xidmətindən quantity limiti (rate limit) aşıldı. Yenidən cəhd edin.") from exc
+        if exc.code in (401, 403):
+            raise LLMXetasi("AI xidmətinə giriş icazəsi yoxdur. API açarını yoxlayın.") from exc
+        if exc.code >= 500:
+            raise LLMXetasi(f"AI xidmətində server xətası ({exc.code}). Yenidən cəhd edin.") from exc
         raise LLMXetasi(f"AI xidməti xəta qaytardı ({exc.code}): {metn or exc.reason}") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         if isinstance(getattr(exc, "reason", exc), ssl.SSLError):
@@ -79,6 +95,15 @@ def cavab_al(sistem: str, mesaj: str, *, max_tokens: int = 4096) -> str:
                        "messages": [{"role": "user", "content": mesaj}]})
         # Cavabda düşünmə (thinking) blokları da ola bilər: yalnız mətn blokları götürülür
         metn = "".join(b.get("text", "") for b in cavab.get("content") or [] if b.get("type") == "text")
+    if konf["provider"] == "groq":
+        cavab = _post(GROQ_URL,
+                      {"authorization": "Bearer " + os.environ["GROQ_API_KEY"].strip()},
+                      {"model": konf["model"], "max_completion_tokens": max_tokens,
+                       "messages": [{"role": "system", "content": sistem}, {"role": "user", "content": mesaj}]})
+        try:
+            metn = cavab["choices"][0]["message"]["content"] or ""
+        except (KeyError, IndexError, TypeError):
+            metn = ""
     else:
         cavab = _post(OPENAI_URL, {"authorization": "Bearer " + os.environ["OPENAI_API_KEY"].strip()},
                       {"model": konf["model"], "max_completion_tokens": max_tokens,

@@ -10,16 +10,24 @@
     --a-accent: #e8a54b;
     --a-text: #f6efe6;
     --a-muted: #cbb9a4;
-    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     font-family: "Segoe UI", Tahoma, sans-serif;
     background: radial-gradient(circle at top right, #3d2918 0%, transparent 45%), var(--a-bg);
     color: var(--a-text);
+    box-sizing: border-box;
   }
 
   .acilis .mezmun {
-    min-height: 100vh;
-    justify-content: center;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
     align-items: center;
+    padding-top: 170px;
+    box-sizing: border-box;
   }
 
   .acilis .hero {
@@ -54,11 +62,11 @@
 {% endblock %}
 {% block content %}
 <section class="hero">
-  <p class="eyebrow">Chocolate Factory</p>
-  <h1>Şokolad zavodu platforması</h1>
+  <p class="eyebrow">VAHİD İDARƏETMƏ SİSTEMİ</p>
+  <h1>Şokolad zavodu platformasına xoş gəldiniz!</h1>
   <p class="lede">
-    Zavodun istehsal, anbar və sifariş proseslərini idarə etmək üçün veb
-    platformanın işləyən skeleti.
+    Növbələri, avadanlıqların vəziyyətini, nasazlıqları və zavodun gündəlik
+    iş proseslərini vahid platformadan idarə edin.
   </p>
 </section>
 {% endblock %}

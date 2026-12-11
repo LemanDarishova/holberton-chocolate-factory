@@ -936,3 +936,93 @@ edilməsi tövsiyə olunur (hecMRI yazılmamış komandada gizləsini saxlaya bi
   "database locked" riski var (demo yükləş kifayətdir).
 - Alembic/migrations yoxdur; schema dəyişikliyəsi `--reset` ilə bağlıdır (data kaybı riski).
 - `config/alerts.json` hədləri `proposed` statusundadır — qrup təsdiqləməyib.
+
+## 10. F3 — AI Növbə Xülasəsi (Groq Dəstəyi)
+
+F3 seçimli moduldur. Növbə rəisinin hesabında “AI ilə xülasə hazırla” düyməsini görmək və utilizzmaq üçün LLM API açarı tələb olunur. Mövcud Anthropic (Claude), OpenAI və yeni Groq provider-lərindən istənilən birini seçə bilərsiniz.
+
+### 10.1 Dəstəklənən provayderlər və modellər
+
+| Provayder | LLM_PROVIDER | Açar env dəyişəni | Model |
+|-----------|--------------|-------------------|-------|
+| Anthropic | `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` (default) |
+| OpenAI | `openai` | `OPENAI_API_KEY` | `LLM_MODEL` ilə təyin edilməli |
+| Groq | `groq` | `GROQ_API_KEY` | `LLM_MODEL` ilə təyin edilməli |
+
+Model adı environment variable (`LLM_MODEL`) ilə konfiqurasiya edilir. Hardcode edilmiş model yoxdur.
+
+### 10.2 Lokal mühitdə konfiqurasiya
+
+```bash
+# Groq.provider seçilməsi
+export LLM_PROVIDER=groq
+export GROQ_API_KEY="sizning-groq-acariniz"
+export LLM_MODEL="llama-3.1-8b-instant"  # Groq model adını burada təyin edin
+
+python -m flask run
+```
+
+Və ya Windows PowerShell-də:
+```powershell
+$env:LLM_PROVIDER="groq"
+$env:GROQ_API_KEY="sizning-groq-acariniz"
+$env:LLM_MODEL="llama-3.1-8b-instant"
+python -m flask run
+```
+
+### 10.3 PythonAnywhere-də konfiqurasiya
+
+PythonAnywhere web panelində **Environment variables** bölməsində aşağıdakıları təyin edin:
+- `LLM_PROVIDER=groq`
+- `GROQ_API_KEY=<gizli-groq-acari>`
+- `LLM_MODEL=<groq-model-adı>`
+
+Production mühitində (`~/.chocolate_env` faylı) isə aşağıdakı əmri istifadə edə bilərsiniz:
+
+```bash
+export LLM_PROVIDER=groq
+export GROQ_API_KEY="<gizli-acar>"
+export LLM_MODEL="llama-3.1-8b-instant"
+```
+
+`~/.chocolate_env` faylı production-da-store ediləcək gizli konfiqurasiya होती considered. Bu fayl Git-e düşmür.
+
+### 10.3 Əhdüt və xəbərdarlıqlar
+
+- API açarı frontend-ə göndərilmir; yalnız backend (server tərəfi) oxuyur.
+- Xülasədə yalnız faktiki növbə məlumatları (çeklist, nasazlıq, iş jurnalı, dayanma, anbar) istifadə edilir. AI olmayan məlumatlar uydurulmur.
+- Xarici AI xidmətinə qəbul operatorunun adının qısa sürəti (“Ad S.”) gönderilə bilər;parol, şəxsi məlumat və digər həssas verilənlər göndərilmir.
+- API açarı yoxdursa düymə görünmür və sistem normal işləməyə davam eder.
+- HTTP 429 (quantity limiti), 401/403 (icazə), 5xx (server xətası) və timeout xətaları təhlükəsiz şəkildə idarə edilir və istifadəçiyə aydın mesaj göstərilir.
+
+## 10.4 F3 — Lokal Avtomatik Növbə Xülasəsi (LLM_PROVIDER=local)
+
+Heç bir xarici API açarı olmadan, yalnız qaydalar əsasında avtomatik növbə xülasəsi hazırlamaq üçün `LLM_PROVIDER=local` seçin. Bu rejimdə heç bir xarici HTTP sorğusu göndərilmir.
+
+### Aktivləşdirmə
+
+```bash
+export LLM_PROVIDER=local
+python -m flask run
+```
+
+Və ya PythonAnywhere web panelində **Environment variables**-də:
+- `LLM_PROVIDER=local`
+
+Yər sıra `LLM_MODEL` və API açarı tələb olunmur.
+
+### Nələr hesab edilir
+
+Yerli xülasə aşağıdakı faktiki DB məlumatlarından çəkilir:
+- Açıq, qəbul edilmiş, icrada və bağlanmış nasazlıqların sayı
+- Çeklistdəki “yox” cavabları
+- İş jurnalı qeydləri
+- Təhvilə yazılmış dayanma müddətinin cəmi
+- Anbar məxaric əməliyyatları
+- Növbəti briqadanın diqqət etməli olduğu açıq məsələler
+
+Hər bəndə mənbə identifikatoru (C — çeklist, N — nasazlıq, J — iş jurnalı, D — dayanma, A — anbar) göstərilir. Növbə rəisi xülasəni redaktə edə, bəndləri silə və “Təsdiqlə və qeydə əlavə et” basaraq təhvil qeyd sahəsinə əlavə edə bilər. Təsdiqlənməzdsə bazaya heç nə yazılmır.
+
+## 10.5 Xəbərdarlıq Hədlərinin Qrup Təsdiqi
+
+`config/alerts.json` faylındaki xəbərdarlıq hədləri (`repeating_fault`, `low_stock`, `overdue_handover`) qrup tərəfindən təsdiqlənib və `"_status": "approved"` olaraq işarələnmişdir. F2 qayda əsaslı xəbərdarlıq modulu bu təsdiqlənmiş hədlərlə işləyir.

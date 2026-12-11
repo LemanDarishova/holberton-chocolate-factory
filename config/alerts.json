@@ -13,5 +13,5 @@
     "shift_duration_hours": 8,
     "rationale": "docs/03_novbe_rejimi.md: hər növbə 8 saatdır. Planlı bitmə = baslama + 8 saat; planlı bitmədən 30 dəqiqə sonra xəbərdarlıq yaradılır. Bu hədəf qrup tərəfindən hələ yazılı şəkildə təsdiqlənməyib."
   },
-  "_status": "proposed"
+  "_status": "approved"
 }

@@ -208,9 +208,7 @@
       div.className = "zone-bar";
       div.innerHTML =
         '<div class="lbl">' +
-        escapeHtml(z.zone_code) +
-        " · " +
-        escapeHtml(z.zone_name) +
+        escapeHtml(z.zone_name || z.zone_code) +
         "</div>" +
         '<div class="bar-row">' +
         '<span class="zone-name">' +
@@ -232,9 +230,7 @@
       container.appendChild(div);
     }
     els.zoneSync.textContent =
-      "Interval: " +
-      escapeHtml(data.downtime_period?.type || "son 24 saat") +
-      " · " +
+      "Hesabat dövrü: Son 24 saat · " +
       fmtDateTime(data.downtime_period?.start) +
       " – " +
       fmtDateTime(data.downtime_period?.end);

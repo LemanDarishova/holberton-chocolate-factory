@@ -31,6 +31,7 @@ from flask import Blueprint, current_app, jsonify, send_from_directory
 from flask_login import current_user
 
 from ai import llm
+from ai import local_summary
 from .models import connect
 from .shifts import ApiError, api_auth
 
@@ -157,6 +158,7 @@ def menbeler(conn, novbe) -> dict:
         if r["status"] == "baglandi":
             metn += f" Bağlanıb {_saat(r['baglanma'])}. Səbəb: «{_qisa(r['sebeb'], 200)}». Görülən iş: «{_qisa(r['gorulen_is'], 200)}»."
         netice[f"N{r['id']}"] = {"type": "fault", "text": metn, "label": f"Nasazlıq #{r['id']}",
+                                 "status": r["status"],
                                  "url": f"/nasazliq/{r['id']}" if nasazliq_url else None}
 
     for r in conn.execute(
@@ -241,7 +243,7 @@ def bendleri_yoxla(cavab: str, menbe_idleri) -> tuple[list[dict], int]:
 def novbe_xulasesi():
     konf = llm.konfiqurasiya()
     if konf is None:
-        raise ApiError(503, "AI_NOT_CONFIGURED", "AI xülasə üçün API açarı təyin edilməyib (seçimli, F3).")
+        raise ApiError(503, "AI_NOT_CONFIGURED", "Xülasə modulu konfiqurasiya edilməyib.")
     with _db() as conn:
         novbe = _aktiv_novbe(conn)
         if novbe is None:
@@ -249,16 +251,60 @@ def novbe_xulasesi():
         qeydler = menbeler(conn, novbe)
     if not qeydler:
         raise ApiError(409, "NO_SOURCES", "Bu növbədə xülasə üçün qeyd yoxdur: çeklist problemi, nasazlıq, iş, dayanma və ya məxaric.")
-    mesaj = (f"Növbə: Briqada {novbe['briqada']}, başlayıb {str(novbe['baslama'])[:16].replace('T', ' ')}.\n"
-             "Qeydlər:\n" + "\n".join(f"[{k}] {v['text']}" for k, v in qeydler.items()))
-    try:
-        cavab = llm.cavab_al(SISTEM, mesaj)
-    except llm.LLMXetasi as exc:
-        raise ApiError(502, "AI_ERROR", str(exc)) from exc
-    bendler, atilan = bendleri_yoxla(cavab, set(qeydler))
+
+    shift_context = {
+        "briqada": novbe["briqada"],
+        "baslama": novbe["baslama"],
+        "status": novbe["status"],
+    }
+
+    fallback = False
+    if konf["provider"] == "local":
+        result = local_summary.generate_local_summary(qeydler, shift_context)
+        bendler = result["bullets"]
+        atilan = result["dropped"]
+        used_source_ids = set(result["sources"].keys())
+        model = result["model"]
+        provider = "local"
+    else:
+        mesaj = (f"Növbə: Briqada {novbe['briqada']}, başlayıb {str(novbe['baslama'])[:16].replace('T', ' ')}.\n"
+                 "Qeydlər:\n" + "\n".join(f"[{k}] {v['text']}" for k, v in qeydler.items()))
+        try:
+            cavab = llm.cavab_al(SISTEM, mesaj)
+        except llm.LLMXetasi:
+            # Xarici API xətası zamanı lokal xülasəyə düşür.
+            fallback = True
+            result = local_summary.generate_local_summary(qeydler, shift_context)
+            bendler = result["bullets"]
+            atilan = result["dropped"]
+            used_source_ids = set(result["sources"].keys())
+            model = result["model"]
+            provider = "local"
+        else:
+            bendler, atilan = bendleri_yoxla(cavab, set(qeydler))
+            if not bendler:
+                raise ApiError(502, "AI_BAD_RESPONSE", "AI mənbəsi göstərilmiş bənd qaytarmadı. Yenidən cəhd edin.")
+            used_source_ids = {k for b in bendler for k in b["sources"]}
+            model = konf["model"]
+            provider = konf["provider"]
+
     if not bendler:
-        raise ApiError(502, "AI_BAD_RESPONSE", "AI mənbəsi göstərilmiş bənd qaytarmadı. Yenidən cəhd edin.")
-    istifade = {k for b in bendler for k in b["sources"]}
+        return jsonify({
+            "success": True,
+            "message": "Xülasəyə daxil ediləcək məlumat qeydə alınmayıb.",
+            "data": {
+                "shift_id": novbe["id"],
+                "bullets": [],
+                "sources": {},
+                "dropped": 0,
+                "model": model,
+                "provider": provider,
+                "fallback": fallback,
+                "empty": True,
+            },
+        }), 200
+
+    istifade = used_source_ids
     return jsonify({
         "success": True,
         "message": "Xülasə qaralaması hazırdır. Bazaya heç nə yazılmayıb.",
@@ -267,7 +313,9 @@ def novbe_xulasesi():
             "bullets": bendler,
             "sources": {k: {x: v[x] for x in ("type", "label", "url")} for k, v in qeydler.items() if k in istifade},
             "dropped": atilan,
-            "model": konf["model"],
+            "model": model,
+            "provider": provider,
+            "fallback": fallback,
         },
     }), 200
 

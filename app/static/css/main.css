@@ -301,7 +301,7 @@ textarea.inp { min-height: 72px; resize: vertical; }
 .giris-sehifesi { background: #efebe4; }
 .giris-sehifesi .mezmun { max-width: none; padding: 0; }
 .giris { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 16px; }
-.giris-kart { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 420px; padding: 32px; }
+.giris-kart { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 440px; padding: 32px; }
 .giris-basliq { display: flex; align-items: center; gap: 12px; }
 .giris-basliq h1 { font-size: 22px; }
 .giris-basliq p { font-size: 14px; }
@@ -313,6 +313,26 @@ textarea.inp { min-height: 72px; resize: vertical; }
 .mesajlar:empty { display: none; }
 .bos-kart { max-width: 760px; }
 .bos-kart p { margin-top: 4px; }
+
+/* ---------- Ümumi responsive qaydalar ---------- */
+/* Flex/grid uşaqlarında overflow qarşısını al */
+.mezmun > *, .nv-iki > *, .an-iki > *, .nz-iki > *,
+.setir, .sutun, .card, .plan-sahe {
+  min-width: 0;
+}
+/* Sabit genişlikli elementlər mobil 환경də kənara çıxsın */
+input, button, .btn, .sel, .inp { max-width: 100%; }
+
+@media (max-width: 768px) {
+  .izgara { grid-template-columns: 1fr; }
+  .plan-duzum { grid-template-columns: 1fr; }
+  .plan-ust { flex-wrap: wrap; gap: 12px; align-items: center; }
+  .plan-gorunus { flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  .plan-sahe-scroll { overflow-x: auto; }
+}
+@media (max-width: 768px) {
+  .plan-sahe { min-width: 700px; }
+}
 
 /* ---------- 8. Ekrana xas hissələr (eskizlərdən olduğu kimi) ---------- */
 /* EK06B: icra addımları */
