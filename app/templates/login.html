@@ -25,7 +25,7 @@
     {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
 
     <div>
-      <label class="lbl" for="login">Login</label>
+      <label class="lbl" for="login">İstifadəçi</label>
       <input class="inp" id="login" name="login" value="{{ login|default('', true) }}" placeholder="məs. elvin.h"
              autocomplete="username" autocapitalize="none" spellcheck="false" required
              {%- if not login %} autofocus{% endif %}
@@ -43,7 +43,7 @@
     {% if xeta %}
     <div class="bildiris bildiris--xeta" id="giris-xeta" role="alert">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-      <span>Login və ya parol səhvdir.</span>
+      <span>İstifadəçi və ya parol səhvdir.</span>
     </div>
     {% endif %}
 

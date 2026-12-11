@@ -161,6 +161,14 @@ p { margin: 0; }
 @media (max-width: 720px) {
   .mezmun { padding: 14px; }
   .hd { padding: 4px 8px; }
+  /* Kiçik ekranda sahələr və inputlar kənara çıxsın */
+  .inp, .sel { max-width: 100%; }
+  .nv-alt { margin: 8px -14px -14px; padding: 12px 14px; }
+  /* 360-480px-də menyu bəndlərinin ortaya düşməsini təmin et */
+  .hd-menyu a { white-space: normal; padding: 6px 8px; }
+  .hd-sag { gap: 2px; }
+  .hd-istifadeci { display: none; }
+  .hd-novbe { font-size: 11px; padding: 2px 6px; }
 }
 
 .bildirisler { display: flex; flex-direction: column; gap: 8px; }

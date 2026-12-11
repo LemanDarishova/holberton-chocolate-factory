@@ -17,11 +17,11 @@
 .nz { display: flex; flex-direction: column; gap: 14px; }
 .nz-iki { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .nz-iki > * { min-width: 0; }
-.nz-forma { flex: 0 1 640px; gap: 12px; }   /* EK06-A */
-.nz-sol-kart { flex: 0 1 720px; gap: 14px; } /* EK06-B */
-.nz-sag { flex: 1 1 320px; gap: 14px; }
+.nz-forma { flex: 1 1 640px; gap: 12px; min-width: 0; }   /* EK06-A */
+.nz-sol-kart { flex: 1 1 720px; gap: 14px; min-width: 0; } /* EK06-B */
+.nz-sag { flex: 1 1 320px; gap: 14px; min-width: 0; }
 @media (max-width: 960px) {
-  .nz-forma, .nz-sol-kart, .nz-sag { flex: 1 1 100%; }
+  .nz-forma, .nz-sol-kart, .nz-sag { flex: 1 1 100%; min-width: 0; }
 }
 .nz-arali { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
 .nz-metn { white-space: pre-wrap; }
@@ -33,7 +33,7 @@
 button.tab { border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer; }
 button.tab.on { border-bottom-color: var(--esas); }
 .nz-suzgec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.inp.nz-axtar { width: 280px; }
+.inp.nz-axtar { width: 280px; max-width: 100%; }
 .nz-suzgec .sel { max-width: 220px; }
 .nz-cedvel { padding: 0; overflow: hidden; }
 .nz-cedvel tbody tr { cursor: pointer; }

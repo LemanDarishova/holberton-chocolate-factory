@@ -25,13 +25,17 @@
 
 .nv-iki { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .nv-iki > * { min-width: 0; }
-.nv-sol { flex: 0 0 300px; }           /* EK03-B: post siyahısı */
-.nv-sol-genis { flex: 0 1 560px; }     /* EK03-A: əvvəlki növbənin təhvili */
-.nv-form { flex: 0 1 700px; }          /* EK04: təhvil forması */
-.nv-esas { flex: 1 1 460px; }
-.nv-sag { flex: 1 1 320px; }
+.nv-sol { flex: 0 0 300px; min-width: 0; }           /* EK03-B: post siyahısı */
+.nv-sol-genis { flex: 0 1 560px; min-width: 0; }     /* EK03-A: əvvəlki növbənin təhvili */
+.nv-form { flex: 0 1 700px; min-width: 0; }          /* EK04: təhvil forması */
+.nv-esas { flex: 1 1 460px; min-width: 0; }
+.nv-sag { flex: 1 1 320px; min-width: 0; }
 @media (max-width: 960px) {
-  .nv-sol, .nv-sol-genis, .nv-form, .nv-esas, .nv-sag { flex: 1 1 100%; }
+  .nv-sol, .nv-sol-genis, .nv-form, .nv-esas, .nv-sag { flex: 1 1 100%; min-width: 0; }
+}
+@media (max-width: 720px) {
+  .nv-sol { flex: 0 0 260px; min-width: 0; }
+  .nv-form { flex: 0 1 100%; min-width: 0; }
 }
 
 .nv-arali { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
