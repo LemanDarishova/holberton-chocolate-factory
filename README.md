@@ -834,3 +834,105 @@ Aşağıdakı məsələlər implementasiyadan sonra cari repository-də qalıb d
 | `tests/test_f2.py` | 35 | 35/35 ugurlu |
 | `tests/test_f4.py` | 43 | 43/43 ugurlu |
 | **Cəmi** | **223** | **223/223 ugurlu** |
+
+
+## Production Deployment — PythonAnywhere
+
+Bu bölüm yalnız PythonAnywhere Beginner hesabına deployment référansıdır.
+Mövcud README mətnləri silinməyib və dəyişdirilməyib; yalnız yeni məlumat əlavə olunur.
+
+### 1. Paket uyğunluğu
+Serverdə əvvəlcədən quraşdırılıb: Python 3.12.8, Flask 3.0.3, Flask-Login 0.6.3,
+scikit-learn 1.5.2, NumPy 2.1.0, SciPy 1.14.1. Lokal `requirements.txt` bu
+paketləri ehtiva edir; əlavə paket quraşdırılmasına ehtiyac yoxdur.
+Gunicorn/Railway/Render/Docker konfiqurasiyası PythonAnywhere-də lazım deyil
+(əksər WSGI serverindən istifadə edir).
+
+### 2. Environment variables
+PythonAnywhere web panelində "Environment variables"-də təyin edin (Git-dən kənar,
+yalnız sahibəyə görünür):
+
+- `CHOCOLATE_FACTORY_ENV=production`
+- `SECRET_KEY` — uzun, gizli, rastgele dəyər (Git-də saxlanma)
+- `ZAVOD_DB=/home/chocolatefactory/instance/zavod.db`
+- `FLASK_DEBUG=0`
+
+`deploy/pythonanywhere_wsgi.py.example` faylı yalnız nümunədədir; real WSGI faylı
+PythonAnywhere web panelində konfiqurasiya edilməlidir. Yerli developsiyada
+`load_dotenv()` vasitəsilə `.env` faylı oxunabilir.
+
+`.flaskenv` faylındaki `FLASK_DEBUG=1` yalnız lokal development üçündür;
+PythonAnywhere WSGI prosesində təsir etmir.
+
+Production konfiqurasiyasında `DEBUG=False` (`FLASK_DEBUG=0` və
+`CHOCOLATE_FACTORY_ENV=production` ilə) faktiki təmin olunur.
+
+### 3. WSGI konfiqurasiyası
+`deploy/pythonanywhere_wsgi.py.example`-ı kopyalayın və PythonAnywhere web
+panelində "WSGI konfiqurasiya faylı" olarak göstərin.
+`from app import app as application` — mövcud `app:app` entrypoint istifadə olunur.
+`app.run()` çağırılmır, debug mode söndürülür. Environment variables app
+importundan əvvəl yüklənir.
+
+### 4. Veritabanı (SQLite)
+- Yolu: `/home/chocolatefactory/instance/zavod.db` (absolute path, persistent disk)
+- Repository-dən kənarda saxlanılır; restart və Git yeniləmələrindən qorunur.
+- Sxem dəyişdirilmir. `seed.py` yalnız ilkin quraşdırmada bir dəfə işlədilir.
+- E7 demo məlumatları eyni DB-yə yüklənə bilər; avtomatik reset yoxdur.
+- Backup: `instance/backups/` qovluğunda seed/manage ehtiyat nüsxələri saxlanılır.
+
+### 5. Təhlükəsizlik
+- `SECRET_KEY` productionda məcburi; yoxdursa tətbiq başlama xətası verir.
+- Real `SECRET_KEY` Git-dən kənarda, yalnız sahibənin oxuya bildiyi konfiqurasiya
+  faylında (PythonAnywhere panelində Environment variables) saxlanılır.
+- `SESSION_COOKIE_SECURE=True` (productionda) — HTTPS.cookie təhlükəsizliyi.
+- `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE=Lax`.
+- Demo hesablarının `123456` parolu açıq internetdə istifadə olunmur;
+  `seed.py`/`manage.py` ilə güclü parol təyin olunur.
+
+### 6. Health check
+`GET /healthz` — giriş tələb etmir, həssas məlumat qaytarmır, DB-yə yazmır.
+Mövcud olmayan DB faylının yaradılmasını statik analyze görə təsdiq edilir:
+DB yolu yoxdursa `503` qaytarır, yeni fayl yaratmir.
+DB və cədvəllər əlçatan olduqda `200 {"status": "ok"}`, əks halda `503`.
+
+### 7. PythonAnywhere Bash əmdərləri (referans)
+GitHub və PythonAnywhere-də faktiki əməliyyat aparılmır; aşağıdakı əmrlər
+sadəcə referansdır. Bütün Python əmrlərində `python3.12` istifadə olunur.
+
+```bash
+# 1. Repository klonlama (GitHub URL-si git remote-dən alınır)
+git clone <repository-url> Chocolate-Factory
+cd Chocolate-Factory
+
+# 2. Python 3.12 mühiti (serverdə artıq var; ihtiyacı olarsa)
+python3.12 -m venv venv  # ixtiyari, system-site-packages dəstəkləyən variant
+
+# 3. Persistent DB qovluqlarının yaradılması (absolute yol)
+mkdir -p /home/chocolatefactory/instance/backups
+
+# 4. İlk dəfə seed (yalın boş DB-də).
+#    SEED_PASSWORD-pythonAnywhere web panelində Environment variables-də təyin
+#    edilməlidir (terminal tarixçəsinə düşmür). 123456 istifadə edilmir.
+ZAVOD_DB=/home/chocolatefactory/instance/zavod.db python3.12 seed.py
+
+# 5. E7 demo məlumatları (ixtiyari, yalnız demo üçün)
+ZAVOD_DB=/home/chocolatefactory/instance/zavod.db python3.12 e7_numune_melumat.py
+
+# 6. WSGI konfiqurasiyasını web panelində təyin edin və Reload edin
+```
+
+Səhadə `read -s` ilə interaktiv parol daxil etmək hüququna alternative olaraq,
+PythonAnywhere web panelində `SEED_PASSWORD` Environment variables-də təyin
+edilməsi tövsiyə olunur (hecMRI yazılmamış komandada gizləsini saxlaya bilər).
+
+### 8. Web panelində doldurulacaq sahələr
+- WSGI konfiqurasiya faylı: `/home/chocolatefactory/Chocolate-Factory/deploy/pythonanywhere_wsgi.py`
+- Web app domeni: `https://chocolatefactory.pythonanywhere.com`
+- Environment variables: yuxarıda listelenən adlar
+
+### 9. Qalan risklər
+- SQLite eyni zamanda yalnız bir yazıcılığa icazə verir; yüksek eşzamanlı yüklərdə
+  "database locked" riski var (demo yükləş kifayətdir).
+- Alembic/migrations yoxdur; schema dəyişikliyəsi `--reset` ilə bağlıdır (data kaybı riski).
+- `config/alerts.json` hədləri `proposed` statusundadır — qrup təsdiqləməyib.

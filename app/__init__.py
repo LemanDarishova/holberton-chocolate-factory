@@ -27,13 +27,24 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     # SECRET_KEY mühitdən oxunur. Test/lokal üçün açıq şəkildə ötürülə bilər.
     # Heç bir sabit, məlum production açarı istifadə olunmur.
-    secret = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+    production = (os.environ.get("CHOCOLATE_FACTORY_ENV") or "").lower() == "production"
+
+    secret = os.environ.get("SECRET_KEY")
+    if production and not secret:
+        raise RuntimeError(
+            "SECRET_KEY mühit dəyişəni production mühitində tələb olunur. "
+            "PythonAnywhere web panelində Environment variables-də təyin edin."
+        )
+    if not secret:
+        secret = secrets.token_hex(32)
 
     app.config.from_mapping(
         SECRET_KEY=secret,
         DB_PATH=os.environ.get("ZAVOD_DB") or str(models.DB_YOLU),
+        DEBUG=not production,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=production,
     )
     if test_config:
         app.config.update(test_config)
@@ -140,6 +151,31 @@ def create_app(test_config: dict | None = None) -> Flask:
     @login_required
     def index():
         return render_template("index.html")
+
+    @app.route("/healthz")
+    def healthz():
+        """Xəstəlik yoxlama endpointi.
+
+        Giriş tələb etmir, həssas məlumat qaytarmır, DB-yə yazmır.
+        DB faylı və cədvəllər əlçatan olduqda 200, əks halda 503 qaytarır.
+        """
+        import os
+        import sqlite3
+
+        from .models import DB_YOLU
+
+        db_path = os.environ.get("ZAVOD_DB") or str(DB_YOLU)
+        if not os.path.exists(db_path):
+            return jsonify({"status": "unavailable", "reason": "database missing"}), 503
+        try:
+            conn = sqlite3.connect(db_path)
+            try:
+                conn.execute("SELECT 1 FROM users LIMIT 1")
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return jsonify({"status": "unavailable", "reason": "database error"}), 503
+        return jsonify({"status": "ok"}), 200
 
     @app.after_request
     def _kes_politikasi(response):
