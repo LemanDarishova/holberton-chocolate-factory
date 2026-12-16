@@ -26,7 +26,7 @@
 
     <nav class="hd-menyu" aria-label="Əsas menyu">
       {% for qrup in menyu %}
-        {% if qrup.bendler|length > 1 %}
+        {% if qrup.grup and (qrup.bendler|length > 1) %}
         <button class="hd-menyu-dropdown" data-qrup="{{ qrup.grup }}" type="button" aria-haspopup="true" aria-expanded="false">
           <span>{{ qrup.grup }}</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -49,7 +49,7 @@
     <div class="hd-menyu-mobile" aria-hidden="true">
       <nav class="hd-menyu" aria-label="Mobil menyu">
         {% for qrup in menyu %}
-          {% if qrup.bendler|length > 1 %}
+          {% if qrup.grup and (qrup.bendler|length > 1) %}
           <button class="hd-menyu-dropdown" data-qrup="{{ qrup.grup }}" type="button" aria-haspopup="true" aria-expanded="false">
             <span>{{ qrup.grup }}</span>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>

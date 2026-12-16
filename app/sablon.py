@@ -90,7 +90,9 @@ MENYU = {
         ("Zavod", ["novbe", "nasazliq", "anbar", "struktur", "plan"]),
         ("Xəbərdarlıq mərkəzi", ["alert_center"]),
     ],
-    "ADMIN": [(None, ["ana", "istifadeciler", "struktur", "plan"])],
+    "ADMIN": [
+    ("Sistem administration", ["ana", "istifadeciler", "struktur", "plan"]),
+],
 }
 
 # Operator planşetlə işləyir: düymələr ən azı 48 px, mətn 16 px (README, bölmə 2).
@@ -127,9 +129,14 @@ def menyu_ucun(rol):
                 "prefiks": BENDLER[a][2],
             })
         if bendler:
+            # ADMIN rolunda her zaman link kimi render et, həmçinin None qrup adı
+            # olduğunda da dropdown olmamasını təmin et (sadə linklər)
+            is_admin = grup_adi == "Sistem administration"
+            dropdown = not is_admin and grup_adi is not None and len(bendler) > 1
             netice.append({
                 "grup": grup_adi,
                 "bendler": bendler,
+                "dropdown": dropdown,
             })
     return netice
 
