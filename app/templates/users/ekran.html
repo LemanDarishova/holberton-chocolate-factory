@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{#- Admin · İstifadəçi idarəetmə paneli (/admin/istifadeciler).
+    Tətbiq users blueprint-i ilə açılır; məlumat /api/users endpointindən
+    app/static/js/users.js vasitəsində yüklənir. Dizayn main.css-dəki
+    kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}İstifadəçilər · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .users-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .users-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .users-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .users-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .users-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .users-stat-card.total { border-top: 3px solid var(--esas); }
+  .users-stat-card.active { border-top: 3px solid var(--yasil-fon); }
+  .users-stat-card.inactive { border-top: 3px solid var(--narinci-fon); }
+  .users-search { max-width: 320px; }
+  .users-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .users-filter .sel, .users-filter .inp { min-width: 150px; }
+  .user-row-active { color: var(--yasil-metn); font-weight: 600; }
+  .user-row-inactive { color: var(--zeif); }
+  .modal { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(29,29,27,0.35); }
+  .modal.open { display: flex; align-items: center; justify-content: center; }
+  .modal-card { width: 100%; max-width: 460px; background: var(--kart); border: 1px solid var(--xett); border-radius: 10px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+  .modal-card h2 { margin-top: 0; font-size: 18px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .pass-toggle { background: transparent; border: none; color: var(--esas); cursor: pointer; font-size: 12px; padding: 4px 6px; }
+  .pass-toggle:hover { text-decoration: underline; }
+  .field-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .field-row label { font: 600 12px var(--sriftler); color: #55534e; }
+  .confirm-box { background: var(--narinci-fon); border: 1px solid var(--xett); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 13px; }
+  .confirm-box b { color: var(--narinci-metn); }
+  @media (max-width: 720px) {
+    .users-toolbar { flex-direction: column; align-items: stretch; }
+    .users-search { max-width: 100%; }
+    .modal-card { margin: 16px; width: auto; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir users-toolbar">
+  <h1>İstifadəçilər</h1>
+  <a class="btn p" href="#" id="btn-yeni">+ Yeni istifadəçi</a>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="users-stats" class="users-stats">
+  <div class="users-stat-card total">
+    <div class="big" id="stat-total">–</div>
+    <div class="lbl">Ümumi istifadəçi</div>
+  </div>
+  <div class="users-stat-card active">
+    <div class="big" id="stat-active">–</div>
+    <div class="lbl">Aktiv</div>
+  </div>
+  <div class="users-stat-card inactive">
+    <div class="big" id="stat-inactive">–</div>
+    <div class="lbl">Deaktiv</div>
+  </div>
+</div>
+
+<div class="card users-filter">
+  <div class="setir">
+    <input class="inp users-search" id="inp-q" type="search" placeholder="İstifadəçi adı və ya adla axtar">
+    <select class="sel" id="sel-role">
+      <option value="">Vəzifə: hamısı</option>
+    </select>
+    <select class="sel" id="sel-brigade">
+      <option value="">Briqada: hamısı</option>
+    </select>
+    <select class="sel" id="sel-active">
+      <option value="">Aktivlik: hamısı</option>
+      <option value="1">Aktiv</option>
+      <option value="0">Deaktiv</option>
+    </select>
+    <button class="btn" id="btn-temizle">Sıfırla</button>
+  </div>
+</div>
+
+<div class="cedvel-qutu">
+  <table class="t" id="users-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>İstifadəçi adı</th>
+        <th>Ad</th>
+        <th>Vəzifə</th>
+        <th>Briqada</th>
+        <th>Status</th>
+        <th>Amallar</th>
+      </tr>
+    </thead>
+    <tbody id="users-table-body"></tbody>
+  </table>
+</div>
+
+<div id="users-pagination" class="setir" style="justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--zeif);">
+  <span id="users-pagination-info">–</span>
+  <div style="display:flex;gap:6px;">
+    <button class="btn s" id="btn-prev" disabled>Əvvəlki</button>
+    <button class="btn s" id="btn-next" disabled>Növbəti</button>
+  </div>
+</div>
+
+<!-- Modal: Yeni istifadəçi -->
+<div class="modal" id="modal-create">
+  <div class="modal-card">
+    <h2>Yeni istifadəçi əlavə et</h2>
+    <form id="form-create" novalidate>
+      <div class="field-row">
+        <label for="cr-name">Ad və soyad <span style="color:var(--qirmizi)">*</span></label>
+        <input class="inp" id="cr-name" type="text" maxlength="200" required autocomplete="name">
+      </div>
+      <div class="field-row">
+        <label for="cr-login">İstifadəçi adı <span style="color:var(--qirmizi)">*</span></label>
+        <input class="inp" id="cr-login" type="text" maxlength="80" required autocomplete="username" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field-row">
+        <label for="cr-password">İlkin parol <span style="color:var(--qirmizi)">*</span></label>
+        <div style="display:flex;gap:6px;">
+          <input class="inp" id="cr-password" type="password" minlength="8" required>
+          <button class="pass-toggle" type="button" id="cr-pw-toggle" onclick="users.togglePw('cr-password','cr-pw-toggle')">Göster</button>
+        </div>
+        <div class="sm mut" style="margin-top:2px;">Ən azı 8 simvol, hərfə və rəqəm ehtiva etsin.</div>
+      </div>
+      <div class="field-row">
+        <label for="cr-role">Vəzifə <span style="color:var(--qirmizi)">*</span></label>
+        <select class="sel" id="cr-role" required></select>
+      </div>
+      <div class="field-row">
+        <label for="cr-brigade">Briqada <span style="color:var(--qirmizi)">*</span></label>
+        <select class="sel" id="cr-brigade" required></select>
+      </div>
+      <div class="field-row">
+        <label class="setir" style="align-items:center;gap:8px;">
+          <input type="checkbox" id="cr-active" checked>
+          <span>Aktiv hesab</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="btn-create-cancel">Ləğv et</button>
+        <button class="btn p" type="submit">Yarat</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Redaktə et -->
+<div class="modal" id="modal-edit">
+  <div class="modal-card">
+    <h2>İstifadəçini redaktə et</h2>
+    <form id="form-edit" novalidate>
+      <input type="hidden" id="ed-user-id">
+      <div class="field-row">
+        <label>İstifadəçi adı</label>
+        <input class="inp" id="ed-login" type="text" readonly>
+      </div>
+      <div class="field-row">
+        <label for="ed-name">Ad və soyad <span style="color:var(--qirmizi)">*</span></label>
+        <input class="inp" id="ed-name" type="text" maxlength="200" required>
+      </div>
+      <div class="field-row">
+        <label for="ed-role">Vəzifə <span style="color:var(--qirmizi)">*</span></label>
+        <select class="sel" id="ed-role" required></select>
+      </div>
+      <div class="field-row">
+        <label for="ed-brigade">Briqada <span style="color:var(--qirmizi)">*</span></label>
+        <select class="sel" id="ed-brigade" required></select>
+      </div>
+      <div class="field-row">
+        <label class="setir" style="align-items:center;gap:8px;">
+          <input type="checkbox" id="ed-active">
+          <span>Aktiv hesab</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="btn-edit-cancel">Ləğv et</button>
+        <button class="btn p" type="submit">Yadda saxla</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Parol sıfırla -->
+<div class="modal" id="modal-reset">
+  <div class="modal-card">
+    <h2>Parolunu sıfırla</h2>
+    <p class="mut" id="reset-login-info"></p>
+    <form id="form-reset" novalidate>
+      <input type="hidden" id="rs-user-id">
+      <div class="field-row">
+        <label for="rs-password">Yeni parol <span style="color:var(--qirmizi)">*</span></label>
+        <div style="display:flex;gap:6px;">
+          <input class="inp" id="rs-password" type="password" minlength="8" required>
+          <button class="pass-toggle" type="button" id="rs-pw-toggle" onclick="users.togglePw('rs-password','rs-pw-toggle')">Göster</button>
+        </div>
+        <div class="sm mut" style="margin-top:2px;">Ən azı 8 simvol, hərfə və rəqəm ehtiva etsin.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="btn-reset-cancel">Ləğv et</button>
+        <button class="btn p" type="submit">Sıfırla</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Deaktiv / Aktiv təsdiqi -->
+<div class="modal" id="modal-confirm">
+  <div class="modal-card">
+    <h2 id="confirm-title">Əməliyyat</h2>
+    <div class="confirm-box" id="confirm-body"></div>
+    <input type="hidden" id="cf-user-id">
+    <input type="hidden" id="cf-action">
+    <div class="modal-actions">
+      <button class="btn" type="button" id="btn-confirm-cancel">Ləğv et</button>
+      <button class="btn p" type="button" id="btn-confirm-ok">Təsdiqlə</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/users.js') }}" defer></script>
+{% endblock %}

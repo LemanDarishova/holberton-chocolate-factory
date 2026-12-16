@@ -1,0 +1,599 @@
+openapi: 3.0.3
+info:
+  title: Chocolate Factory Users (Admin) API
+  version: 1.0.0
+  description: |
+    Admin istifadəçi idarəetmə paneli API-si. Bütün cavablar E1 ilə eyni
+    `{success, message, data}` formatındadır; xətalar
+    `{success: false, error: {code, message}}` şəklində qaytarılır.
+
+    Autentifikasiya Flask-Login sessiyası ilə aparılır. POST və PATCH
+    sorğularında `X-CSRF-Token` header-i və ya JSON gövdəsində `csrf_token`
+    sahəsi mütləqdir. Token: `GET /api/users` (csrf token sadece/login sessiyadan
+    oxunur).
+
+    Yalnız `ADMIN` roluna giriş icazəsi verilir. `BAS_MUH` roluna menyuda
+    bənd görünə bilər, amca API-sə 403 qaytarılır (səlahiyyət matrisində
+    `istifadeciler: O`).
+
+servers:
+  - url: /
+tags:
+  - name: Users
+    description: İstifadəçi idarəetməsi — siyahı, yaradma, redaktə, parol sıfırlama, aktiv/deaktiv.
+security:
+  - cookieAuth: []
+paths:
+  /api/users/csrf:
+    get:
+      tags: [Users]
+      operationId: getUserCsrf
+      summary: CSRF token al
+      description: |
+        Cari sessiya üçün CSRF tokeni qaytarır. POST və PATCH
+        sorğularında `X-CSRF-Token` header-i ilə göndərilməlidir.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Token uğurla qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          csrf_token:
+                            type: string
+                          header:
+                            type: string
+                            example: X-CSRF-Token
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      summary: İstifadəçi siyahısı
+      description: |
+        Axtarış (`login`/`ad`), filtr (`role`, `brigade`, `active`) və
+        səhifələşmə (`limit`, `offset`) dəstəklənir.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Axtarış sözü (login və ya ad).
+        - name: role
+          in: query
+          schema:
+            type: string
+          description: Vəzifə kodu, məsələn `OPER`.
+        - name: brigade
+          in: query
+          schema:
+            type: string
+          description: Briqada, məsələn `A`.
+        - name: active
+          in: query
+          schema:
+            type: string
+            enum: ["0", "1"]
+          description: Aktivlik filteri: 1 = aktiv, 0 = deaktiv.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Siyahı qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users/options:
+    get:
+      tags: [Users]
+      operationId: getUserOptions
+      summary: Vəzifə və briqada seçimləri
+      description: Yeni istifadəçi yaratmaq və redaktə etmək üçün seçim siyahısı.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Seçimlər qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          roles:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/RoleOption'
+                          brigades:
+                            type: array
+                            items:
+                              type: string
+                            example: ["A", "B", "C", "D", "E", "gunduz"]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users/{user_id}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: İstifadəçi detalları
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: İstifadəçi qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Users]
+      operationId: updateUser
+      summary: İstifadəçi məlumatlarını redaktə etmək
+      description: |
+        `ad`, `role_code`, `brigade`, `active` sahələri yeniləyə bilər.
+        `login` dəyişdirilə bilməz. Admin öz hesabını deaktiv edə bilməz və
+        öz ADMIN rolunu dəyişə bilməz. Son aktiv admin atomik tranzaksiya
+        daxilində qorunur.
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+      responses:
+        '200':
+          description: İstifadəçi yeniləndi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/users:
+    post:
+      tags: [Users]
+      operationId: createUser
+      summary: Yeni istifadəçi yaratmaq
+      description: |
+        `login`, `name`, `password`, `role_code`, `brigade`, `active` sahələri
+        tələb olunur. Parol server tərəsinə hash formada saxlanır.
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+      responses:
+        '201':
+          description: İstifadəçi yaradıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/users/{user_id}/reset-password:
+    post:
+      tags: [Users]
+      operationId: resetUserPassword
+      summary: İstifadəçi parolunu sıfırlamaq
+      description: Yeni `password` sahəsi tələb olunur. Eski sessiyalara təsirə görə aşağıda izah var.
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '200':
+          description: Parol sıfırlandı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user_id:
+                            type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/{user_id}/deactivate:
+    post:
+      tags: [Users]
+      operationId: deactivateUser
+      summary: Hesabı deaktiv etmək
+      description: |
+        `active = 0` edilir. Fiziki silmə yoxdur. Admin öz hesabını deaktiv
+        edə bilməz və son aktiv admin qorunur. Aktiv növbə və ya icradakı
+        texniki işi olan hesablara 409 qaytarılır.
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csrf_token:
+                  type: string
+      responses:
+        '200':
+          description: Hesab deaktiv edildi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user_id:
+                            type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/users/{user_id}/activate:
+    post:
+      tags: [Users]
+      operationId: activateUser
+      summary: Hesabı aktivləşdirmək
+      description: `active = 1` edilir. Vəzifə və briqada uygunluğu yoxlanılır.
+      security:
+        - cookieAuth: []
+        - csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                csrf_token:
+                  type: string
+      responses:
+        '200':
+          description: Hesab aktivləşdirildi.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user_id:
+                            type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Flask-Login sessiya cookie-si. Əvvəlcə `/login` ilə daxil olun.
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Sessiya əsaslı CSRF tokeni.
+
+  parameters:
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: İstifadəçinin `id` dəyəri.
+
+  schemas:
+    RoleOption:
+      type: object
+      properties:
+        code:
+          type: string
+          example: OPER
+        name:
+          type: string
+          example: Proses operatoru
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 5
+        login:
+          type: string
+          example: oper_e2
+        name:
+          type: string
+          example: Nigar Əliyeva
+        role_code:
+          type: string
+          example: OPER
+        brigade:
+          type: string
+          example: E
+        active:
+          type: boolean
+          example: true
+
+    UserList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        total:
+          type: integer
+          example: 24
+        limit:
+          type: integer
+          example: 50
+        offset:
+          type: integer
+          example: 0
+
+    UserCreateRequest:
+      type: object
+      required: [login, name, password, role_code, brigade]
+      properties:
+        login:
+          type: string
+          example: oper_e2
+        name:
+          type: string
+          example: Nigar Əliyeva
+        password:
+          type: string
+          format: password
+          example: SecurePass123
+        role_code:
+          type: string
+          example: OPER
+        brigade:
+          type: string
+          example: E
+        active:
+          type: boolean
+          default: true
+        csrf_token:
+          type: string
+
+    UserUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Nigar Əliyeva
+        role_code:
+          type: string
+          example: OPER
+        brigade:
+          type: string
+          example: B
+        active:
+          type: boolean
+        csrf_token:
+          type: string
+
+    PasswordResetRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+          example: YeniParol456
+        csrf_token:
+          type: string
+
+    SuccessEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Əməliyyat uğurla tamamlandı.
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Məlumat düzgün deyil.
+            details:
+              nullable: true
+
+  responses:
+    BadRequest:
+      description: Sorğu və ya validasiya xətası.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Autentifikasiya tələb olunur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Bu əməliyyat üçün səlahiyyət yoxdur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Obyekt tapılmadı.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Status və ya eşzamanlılıq konflikti.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

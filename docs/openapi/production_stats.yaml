@@ -1,0 +1,130 @@
+openapi: 3.0.3
+info:
+  title: Chocolate Factory Production Stats API
+  version: 1.0.0
+  description: |
+    BAS_MUH istehsalat analitika API-si. Bütün cavablar E1 ilə eyni
+    `{success, message, data}` formatındadır. Yalnız oxuma endpointləri.
+servers:
+  - url: /
+tags:
+  - name: ProductionStats
+    description: İstehsalat analitika — günlük, həftəlik, aylıq, briqada üzrə.
+security:
+  - cookieAuth: []
+paths:
+  /api/production/stats:
+    get:
+      tags: [ProductionStats]
+      operationId: productionStats
+      summary: İstehsalat statistikası
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly]
+            default: daily
+        - name: brigade
+          in: query
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Statistika qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ProductionStats'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+
+  schemas:
+    ProductionStats:
+      type: object
+      properties:
+        period:
+          type: string
+        overall:
+          type: object
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionSeries'
+        by_brigade:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrigadeStat'
+    ProductionSeries:
+      type: object
+      properties:
+        period:
+          type: string
+        shift_count:
+          type: integer
+        total_kg:
+          type: number
+    BrigadeStat:
+      type: object
+      properties:
+        brigade:
+          type: string
+        shift_count:
+          type: integer
+        total_kg:
+          type: number
+    SuccessEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+
+  responses:
+    Unauthorized:
+      description: Autentifikasiya tələb olunur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Bu əməliyyat üçün səlahiyyət yoxdur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

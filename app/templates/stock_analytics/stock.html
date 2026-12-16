@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{#- BAS_MUH · Anbar analitika (/monitor/stock).
+    Məlumatı /api/stock/analytics endpointindən yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}Anbar analitika · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .stock-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .stock-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .stock-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .stock-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .stock-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .stock-stat-card.total { border-top: 3px solid var(--esas); }
+  .stock-stat-card.low { border-top: 3px solid var(--qirmizi); }
+  .stock-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .stock-filter .inp { min-width: 150px; }
+  .chip-low { background: var(--qirmizi); color: #fff; }
+  .chip-normal { background: var(--yasil-fon); color: var(--yasil-metn); }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .sub-table th, .sub-table td { padding: 6px 8px; border-bottom: 1px solid var(--xett-acig); text-align: left; font-size: 13px; }
+  .sub-table th { background: #f4f2ed; font-weight: 600; color: #55534e; }
+  .sub-table td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) {
+    .stock-toolbar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir stock-toolbar">
+  <h1>Anbar analitika</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="stock-stats" class="stock-stats">
+  <div class="stock-stat-card total">
+    <div class="big" id="stat-low-stock">–</div>
+    <div class="lbl">Minimumdan aşağı hissə</div>
+  </div>
+  <div class="stock-stat-card">
+    <div class="big" id="stat-reorder">–</div>
+    <div class="lbl">Sifariş ehtiyacı olan</div>
+  </div>
+  <div class="stock-stat-card">
+    <div class="big" id="stat-total-in">–</div>
+    <div class="lbl">Cəmi mədaxil (kq/ədəd)</div>
+  </div>
+  <div class="stock-stat-card">
+    <div class="big" id="stat-total-out">–</div>
+    <div class="lbl">Cəmi mexaric (kq/ədəd)</div>
+  </div>
+</div>
+
+<div class="card stock-filter">
+  <div class="setir">
+    <label class="sel" for="inp-date-from">Başlanğıc tarixi</label>
+    <input class="inp" id="inp-date-from" type="date">
+    <label class="sel" for="inp-date-to">Bitmə tarixi</label>
+    <input class="inp" id="inp-date-to" type="date">
+    <button class="btn" id="btn-yukle">Yüklə</button>
+  </div>
+</div>
+
+<div class="izgara" style="margin-bottom: 16px;">
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Minimumdan aşağı hissələr</h2>
+    </div>
+    <div class="cedvel-qutu">
+      <table class="t sub-table" id="low-stock-table">
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Ad</th>
+            <th>Kateqoriya</th>
+            <th class="n">Qalıq</th>
+            <th class="n">Min</th>
+            <th>Vahid</th>
+            <th>Rəf</th>
+          </tr>
+        </thead>
+        <tbody id="low-stock-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Sifariş ehtiyacı olan hissələr</h2>
+    </div>
+    <div class="cedvel-qutu">
+      <table class="t sub-table" id="reorder-table">
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Ad</th>
+            <th>Kateqoriya</th>
+            <th class="n">Qalıq</th>
+            <th class="n">Min</th>
+            <th class="n">Max</th>
+            <th class="n">Təklif edilən sifariş</th>
+          </tr>
+        </thead>
+        <tbody id="reorder-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="setir" style="margin-bottom: 10px;">
+    <h2>Ən çox istifadə olunan hissələr (mexaric üzrə)</h2>
+  </div>
+  <div class="cedvel-qutu">
+    <table class="t sub-table" id="top-usage-table">
+      <thead>
+        <tr>
+          <th>Kod</th>
+          <th>Ad</th>
+          <th>Vahid</th>
+          <th class="n">Cəmi mexaric</th>
+          <th class="n">Əməliyyat sayı</th>
+        </tr>
+      </thead>
+      <tbody id="top-usage-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="setir" style="margin-bottom: 10px;">
+    <h2>Anbar hərəkətlərinin tarixi</h2>
+  </div>
+  <div class="cedvel-qutu">
+    <table class="t sub-table" id="moves-table">
+      <thead>
+        <tr>
+          <th>Vaxt</th>
+          <th>Hissə</th>
+          <th>Ad</th>
+          <th>Növ</th>
+          <th class="n">Miqdar</th>
+          <th>İstifadəçi</th>
+          <th>Qeyd</th>
+        </tr>
+      </thead>
+      <tbody id="moves-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/stock_analytics.js') }}" defer></script>
+{% endblock %}

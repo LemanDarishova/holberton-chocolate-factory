@@ -57,22 +57,40 @@ BENDLER = {
     "plan": ("Plan", "/plan", "/plan"),
     "idare": ("İdarə paneli", "/idare", "/idare"),
     "istifadeciler": ("İstifadəçilər", "/admin/istifadeciler", "/admin"),
+    "directory": ("İşçi heyəti", "/monitor/staff", "/monitor/staff"),
+    "shift_monitor": ("Növbə monitorinqi", "/monitor/shifts", "/monitor/shifts"),
+    "checklist_monitor": ("Çeklist monitorinqi", "/monitor/checklist", "/monitor/checklist"),
+    "production_stats": ("İstehsalat statistikası", "/monitor/production", "/monitor/production"),
+    "fault_analytics": ("Nasazlıq analitiqası", "/monitor/faults", "/monitor/faults"),
+    "stock_analytics": ("Anbar analitiqası", "/monitor/stock", "/monitor/stock"),
+    "alert_center": ("Xəbərdarlıq mərkəzi", "/monitor/alerts", "/monitor/alerts"),
 }
 
 _TEXNIK = ["ana", "nasazliq", "jurnal", "anbar", "struktur", "plan"]
 
 # Rola görə menyu: B5 README, bölmə 2.
 # C2-nin 09_selahiyyet.csv matrisi ilə tutuşdurulub (02.12), uyğundur: rolun modulda hüququ yoxdursa (-), bənd menyuda yoxdur.
+# Menyu qrupları: başlıq → [bənd açarlari]. Boş başlıq = catégoriezəmə yoxdur.
 MENYU = {
-    "OPER": ["ana", "novbe", "nasazliq", "jurnal", "struktur", "plan"],
-    "NOV_REIS": ["ana", "novbe", "nasazliq", "jurnal", "anbar", "struktur", "plan", "idare"],
-    "ELEKTRIK": _TEXNIK,
-    "AVTOMAT": _TEXNIK,
-    "MEXANIK": _TEXNIK,
-    "ANBARDAR": ["ana", "anbar", "struktur", "plan"],
-    "LABORANT": ["ana", "nasazliq", "jurnal", "struktur", "plan"],
-    "BAS_MUH": ["idare", "novbe", "nasazliq", "jurnal", "anbar", "struktur", "plan", "istifadeciler"],
-    "ADMIN": ["ana", "istifadeciler", "struktur", "plan"],
+    "OPER": [
+        (None, ["ana", "novbe", "nasazliq", "jurnal", "struktur", "plan"]),
+    ],
+    "NOV_REIS": [
+        (None, ["idare", "novbe", "nasazliq", "jurnal", "anbar", "struktur", "plan"]),
+    ],
+    "ELEKTRIK": [(None, _TEXNIK)],
+    "AVTOMAT": [(None, _TEXNIK)],
+    "MEXANIK": [(None, _TEXNIK)],
+    "ANBARDAR": [(None, ["ana", "anbar", "struktur", "plan"])],
+    "LABORANT": [(None, ["ana", "nasazliq", "jurnal", "struktur", "plan"])],
+    "BAS_MUH": [
+        ("İdarə paneli", ["idare"]),
+        ("Monitorinq", ["directory", "shift_monitor", "checklist_monitor"]),
+        ("Analitika", ["production_stats", "fault_analytics", "stock_analytics"]),
+        ("Zavod", ["novbe", "nasazliq", "anbar", "struktur", "plan"]),
+        ("Xəbərdarlıq mərkəzi", ["alert_center"]),
+    ],
+    "ADMIN": [(None, ["ana", "istifadeciler", "struktur", "plan"])],
 }
 
 # Operator planşetlə işləyir: düymələr ən azı 48 px, mətn 16 px (README, bölmə 2).
@@ -89,32 +107,40 @@ def _marsrut_movcuddur(url: str) -> bool:
 
 
 def menyu_ucun(rol):
-    """Rolun menyu bəndləri: [{"acar", "ad", "url", "prefiks"}, ...].
+    """Rolun menyu bəndləri: [{"grup": str|None, "bendler": [{"acar", "ad", "url", "prefiks"}, ...]}, ...].
 
     Yalnız faktiki qeydiyyatdan keçmiş GET marşrutları göstərilir.
     Bu, hələ implementasiya olunmamış modulların menyuda 404 verməsinin
     qarşısını alır; marşrut əlavə olunduqda menyu avtomatik görünəcək.
     """
     netice = []
-    for a in MENYU.get(rol, []):
-        url = BENDLER[a][1]
-        if not _marsrut_movcuddur(url):
-            continue
-        netice.append({
-            "acar": a,
-            "ad": BENDLER[a][0],
-            "url": url,
-            "prefiks": BENDLER[a][2],
-        })
+    for grup_adi, bendenler in MENYU.get(rol, []):
+        bendler = []
+        for a in bendenler:
+            url = BENDLER[a][1]
+            if not _marsrut_movcuddur(url):
+                continue
+            bendler.append({
+                "acar": a,
+                "ad": BENDLER[a][0],
+                "url": url,
+                "prefiks": BENDLER[a][2],
+            })
+        if bendler:
+            netice.append({
+                "grup": grup_adi,
+                "bendler": bendler,
+            })
     return netice
 
 
 def ana_sehife(rol):
     """Girişdən sonra açılan səhifə: mövcud ilk menyu bəndi, yoxdursa '/'."""
-    for a in MENYU.get(rol, []):
-        url = BENDLER[a][1]
-        if _marsrut_movcuddur(url):
-            return url
+    for grup_adi, bendenler in MENYU.get(rol, []):
+        for a in bendenler:
+            url = BENDLER[a][1]
+            if _marsrut_movcuddur(url):
+                return url
     return "/"
 
 

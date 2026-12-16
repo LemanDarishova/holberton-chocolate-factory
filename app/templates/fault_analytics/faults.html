@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{#- BAS_MUH · Nasazlıq və qurğu analitiqası (/monitor/faults).
+    Məlumatı /api/faults/analytics endpointindən yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}Nasazlıq analitiqası · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .faults-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .faults-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .faults-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .faults-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .faults-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .faults-stat-card.total { border-top: 3px solid var(--esas); }
+  .faults-stat-card.open { border-top: 3px solid var(--narinci-fon); }
+  .faults-stat-card.closed { border-top: 3px solid var(--yasil-fon); }
+  .faults-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .faults-filter .sel, .faults-filter .inp { min-width: 150px; }
+  .chip-krit-a { background: var(--qirmizi); color: #fff; }
+  .chip-krit-b { background: var(--narinci-fon); color: var(--narinci-metn); }
+  .chip-krit-c { background: var(--boz-fon); color: var(--boz-metn); }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .sub-table th, .sub-table td { padding: 6px 8px; border-bottom: 1px solid var(--xett-acig); text-align: left; font-size: 13px; }
+  .sub-table th { background: #f4f2ed; font-weight: 600; color: #55534e; }
+  .sub-table td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .mttr-card { background: #f4f2ed; border: 1px solid var(--xett); border-radius: 10px; padding: 16px; margin-top: 16px; }
+  .mttr-card h3 { margin: 0 0 8px; font-size: 14px; color: var(--etiket); text-transform: uppercase; letter-spacing: .05em; }
+  .mttr-value { font-size: 22px; font-weight: 700; }
+  @media (max-width: 720px) {
+    .faults-toolbar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir faults-toolbar">
+  <h1>Nasazlıq və qurğu analitiqası</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="faults-stats" class="faults-stats">
+  <div class="faults-stat-card total">
+    <div class="big" id="stat-total">–</div>
+    <div class="lbl">Ümumi nasazlıq</div>
+  </div>
+  <div class="faults-stat-card open">
+    <div class="big" id="stat-open">–</div>
+    <div class="lbl">Açıq / Qəbul / İcrada</div>
+  </div>
+  <div class="faults-stat-card closed">
+    <div class="big" id="stat-closed">–</div>
+    <div class="lbl">Bağlanmış</div>
+  </div>
+</div>
+
+<div class="card faults-filter">
+  <div class="setir">
+    <input class="inp" id="inp-zone" type="search" placeholder="Zona kodu ilə filtrlə">
+    <label class="sel" for="inp-date-from">Başlanğıc tarixi</label>
+    <input class="inp" id="inp-date-from" type="date">
+    <label class="sel" for="inp-date-to">Bitmə tarixi</label>
+    <input class="inp" id="inp-date-to" type="date">
+    <button class="btn" id="btn-yukle">Yüklə</button>
+  </div>
+</div>
+
+<div class="izgara" style="margin-bottom: 16px;">
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Qurğular üzrə nasazlıq sayı</h2>
+    </div>
+    <div class="cedvel-qutu">
+      <table class="t sub-table" id="equipment-table">
+        <thead>
+          <tr>
+            <th>Qurğu</th>
+            <th>Ad</th>
+            <th>Zona</th>
+            <th>Kritiklik</th>
+            <th class="n">Sayı</th>
+            <th class="n">Cəmi dayanma (dəq)</th>
+          </tr>
+        </thead>
+        <tbody id="equipment-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Status bölgüsü</h2>
+    </div>
+    <div id="status-chart" class="chart-placeholder">
+      Status distribuciónu burada göstərilir.
+    </div>
+  </div>
+</div>
+
+<div class="izgara" style="margin-bottom: 16px;">
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Kritiklik bölgüsü</h2>
+    </div>
+    <div id="criticality-chart" class="chart-placeholder">
+      Kritiklik distribuciónu burada göstərilir.
+    </div>
+  </div>
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Təkrarlanan qurğular</h2>
+    </div>
+    <div class="cedvel-qutu">
+      <table class="t sub-table" id="repeating-table">
+        <thead>
+          <tr>
+            <th>Qurğu</th>
+            <th>Ad</th>
+            <th class="n">Nasazlıq sayı</th>
+          </tr>
+        </thead>
+        <tbody id="repeating-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="izgara" style="margin-bottom: 16px;">
+  <div class="card sutun">
+    <div class="setir" style="margin-bottom: 10px;">
+      <h2>Texniklər üzrə tamamlanmış işlər</h2>
+    </div>
+    <div class="cedvel-qutu">
+      <table class="t sub-table" id="technician-table">
+        <thead>
+          <tr>
+            <th>Texnik</th>
+            <th>Login</th>
+            <th class="n">Bağlanmış sayı</th>
+          </tr>
+        </thead>
+        <tbody id="technician-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card sutun mttr-card">
+    <h3>Orta təmir müddəti (MTTR)</h3>
+    <div class="mttr-value" id="mttr-value">–</div> dəq
+    <div class="mut" style="margin-top: 4px;">Bağlanmış nasazlıqların orta dayanma müddəti</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="setir" style="margin-bottom: 10px;">
+    <h2>Zonalar üzrə dayanma</h2>
+  </div>
+  <div class="cedvel-qutu">
+    <table class="t sub-table" id="zone-table">
+      <thead>
+        <tr>
+          <th>Zona</th>
+          <th>Ad</th>
+          <th class="n">Açıq nasazlıq</th>
+          <th class="n">Cəmi dayanma (dəq)</th>
+        </tr>
+      </thead>
+      <tbody id="zone-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/fault_analytics.js') }}" defer></script>
+{% endblock %}

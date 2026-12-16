@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info:
+  title: Chocolate Factory Stock Analytics API
+  version: 1.0.0
+  description: |
+    BAS_MUH anbar analitika API-si. Bütün cavablar E1 ilə eyni
+    `{success, message, data}` formatındadır. Yalnız oxuma endpointləri.
+servers:
+  - url: /
+tags:
+  - name: StockAnalytics
+    description: Anbar analitika —minimumdan aşağı hissələr, sifariş ehtiyacı, mexaric tarixi.
+security:
+  - cookieAuth: []
+paths:
+  /api/stock/analytics:
+    get:
+      tags: [StockAnalytics]
+      operationId: stockAnalytics
+      summary: Anbar analitika
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: date_from
+          in: query
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Analitika qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/StockAnalytics'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+
+  schemas:
+    StockAnalytics:
+      type: object
+      properties:
+        low_stock:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStockItem'
+        low_stock_count:
+          type: integer
+        reorder:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReorderItem'
+        reorder_count:
+          type: integer
+        moves:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMove'
+        in_out:
+          $ref: '#/components/schemas/InOut'
+        top_usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopUsage'
+    LowStockItem:
+      type: object
+      properties:
+        part_code:
+          type: string
+        part_name:
+          type: string
+        category:
+          type: string
+        unit:
+          type: string
+        balance:
+          type: integer
+        min:
+          type: integer
+        max:
+          type: integer
+        shelf:
+          type: string
+    ReorderItem:
+      type: object
+      properties:
+        part_code:
+          type: string
+        part_name:
+          type: string
+        category:
+          type: string
+        unit:
+          type: string
+        balance:
+          type: integer
+        min:
+          type: integer
+        max:
+          type: integer
+        suggested_order:
+          type: integer
+    StockMove:
+      type: object
+      properties:
+        id:
+          type: integer
+        part_code:
+          type: string
+        part_name:
+          type: string
+        unit:
+          type: string
+        type:
+          type: string
+        quantity:
+          type: integer
+        timestamp:
+          type: string
+        user_name:
+          type: string
+        note:
+          type: string
+    InOut:
+      type: object
+      properties:
+        total_in:
+          type: integer
+        total_out:
+          type: integer
+        receipt_count:
+          type: integer
+        issue_count:
+          type: integer
+    TopUsage:
+      type: object
+      properties:
+        part_code:
+          type: string
+        part_name:
+          type: string
+        unit:
+          type: string
+        total_issued:
+          type: integer
+        issue_count:
+          type: integer
+    SuccessEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+
+  responses:
+    Unauthorized:
+      description: Autentifikasiya tələb olunur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Bu əməliyyat üçün səlahiyyət yoxdur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

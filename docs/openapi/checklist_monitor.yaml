@@ -1,0 +1,186 @@
+openapi: 3.0.3
+info:
+  title: Chocolate Factory Checklist Monitor API
+  version: 1.0.0
+  description: |
+    BAS_MUH çeklist monitorinqi API-si. Bütün cavablar E1 ilə eyni
+    `{success, message, data}` formatındadır. Yalnız oxuma endpointləri.
+servers:
+  - url: /
+tags:
+  - name: ChecklistMonitor
+    description: Çeklist monitorinqi — bütün postların cavabları, filtrləmə.
+security:
+  - cookieAuth: []
+paths:
+  /api/checklist/all:
+    get:
+      tags: [ChecklistMonitor]
+      operationId: listAllChecklists
+      summary: Bütün çeklist cavabları
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: post_code
+          in: query
+          schema:
+            type: string
+        - name: shift_id
+          in: query
+          schema:
+            type: integer
+        - name: date_from
+          in: query
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          schema:
+            type: string
+        - name: negative_only
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Siyahı qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/CheckItem'
+                          total:
+                            type: integer
+                          limit:
+                            type: integer
+                          offset:
+                            type: integer
+
+  /api/checklist/post/{post_code}:
+    get:
+      tags: [ChecklistMonitor]
+      operationId: getPostChecklists
+      summary: Konkret postun çeklist cavabları
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PostCode'
+        - name: shift_id
+          in: query
+          schema:
+            type: integer
+        - name: date_from
+          in: query
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Çeklist cavabları qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+
+  parameters:
+    PostCode:
+      name: post_code
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    CheckItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        shift_id:
+          type: integer
+        post_code:
+          type: string
+        item_id:
+          type: integer
+        item_text:
+          type: string
+        answer:
+          type: string
+        timestamp:
+          type: string
+        action:
+          type: string
+        is_negative:
+          type: boolean
+    SuccessEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+
+  responses:
+    Unauthorized:
+      description: Autentifikasiya tələb olunur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Bu əməliyyat üçün səlahiyyət yoxdur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

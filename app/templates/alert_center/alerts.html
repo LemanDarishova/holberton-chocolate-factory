@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{#- BAS_MUH · Xəbərdarlıq mərkəzi (/monitor/alerts).
+    Məlumatı /api/alerts/center endpointindən yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}Xəbərdarlıq mərkəzi · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .alerts-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .alerts-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .alerts-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .alerts-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .alerts-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .alerts-stat-card.total { border-top: 3px solid var(--esas); }
+  .alerts-stat-card.high { border-top: 3px solid var(--qirmizi); }
+  .alerts-stat-card.medium { border-top: 3px solid var(--narinci-fon); }
+  .alerts-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .alerts-filter .sel { min-width: 160px; }
+  .chip-high { background: var(--qirmizi); color: #fff; }
+  .chip-medium { background: var(--narinci-fon); color: var(--narinci-metn); }
+  .alert-card { background: var(--kart); border: 1px solid var(--xett); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .alert-card.high { border-left: 4px solid var(--qirmizi); }
+  .alert-card.medium { border-left: 4px solid var(--narinci-fon); }
+  .alert-title { font-weight: 600; margin-bottom: 4px; }
+  .alert-msg { color: var(--zeif); margin-bottom: 8px; font-size: 13px; }
+  .alert-meta { display: flex; gap: 16px; font-size: 12px; color: var(--zeif); }
+  .alert-meta span { display: flex; align-items: center; gap: 4px; }
+  .empty-state { text-align: center; padding: 40px; color: var(--zeif); }
+  @media (max-width: 720px) {
+    .alerts-toolbar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir alerts-toolbar">
+  <h1>Xəbərdarlıq mərkəzi</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="alerts-stats" class="alerts-stats">
+  <div class="alerts-stat-card total">
+    <div class="big" id="stat-total">–</div>
+    <div class="lbl">Ümumi xəbərdarlıq</div>
+  </div>
+  <div class="alerts-stat-card high">
+    <div class="big" id="stat-high">–</div>
+    <div class="lbl">Yüksək səth</div>
+  </div>
+  <div class="alerts-stat-card medium">
+    <div class="big" id="stat-medium">–</div>
+    <div class="lbl">Orta səth</div>
+  </div>
+</div>
+
+<div class="card alerts-filter">
+  <div class="setir">
+    <select class="sel" id="sel-type">
+      <option value="">Kateqoriya: hamısı</option>
+      <option value="repeating_fault">Təkrarlanan nasazlıq</option>
+      <option value="low_stock">Aşağı anbar qalığı</option>
+      <option value="overdue_handover">Gecikən növbə təhvili</option>
+    </select>
+    <select class="sel" id="sel-severity">
+      <option value="">Sərhəddən: hamısı</option>
+      <option value="high">Yüksək</option>
+      <option value="medium">Orta</option>
+    </select>
+    <button class="btn" id="btn-yukle">Yüklə</button>
+  </div>
+</div>
+
+<div id="alerts-container">
+  <!-- Alert cards injected here by JS -->
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/alert_center.js') }}" defer></script>
+{% endblock %}

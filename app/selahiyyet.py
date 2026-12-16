@@ -30,6 +30,7 @@ MODULLAR = (
     "anbar",
     "struktur",
     "istifadeciler",
+    "directory",
 )
 
 # Əməliyyat → icazə verən işarələr. Naməlum əməl heç bir icazə vermir.
@@ -48,6 +49,7 @@ SELAHIYYET = {
         "anbar": "O",
         "struktur": "O",
         "istifadeciler": "O",
+        "directory": "O",
     },
     "NOV_REIS": {
         "novbe": "T",

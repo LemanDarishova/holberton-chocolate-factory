@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{#- BAS_MUH · Növbə monitorinqi (/monitor/shifts).
+    Məlumatı /api/shifts/all və /api/shifts/<id> endpointlərindən yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}Növbə monitorinqi · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .shifts-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .shifts-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .shifts-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .shifts-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .shifts-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .shifts-stat-card.total { border-top: 3px solid var(--esas); }
+  .shifts-stat-card.active { border-top: 3px solid var(--yasil-fon); }
+  .shifts-stat-card.pending { border-top: 3px solid var(--narinci-fon); }
+  .shifts-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .shifts-filter .sel, .shifts-filter .inp { min-width: 150px; }
+  .status-chip { font-size: 12px; padding: 2px 8px; }
+  .modal { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(29,29,27,0.35); }
+  .modal.open { display: flex; align-items: center; justify-content: center; }
+  .modal-card { width: 100%; max-width: 640px; background: var(--kart); border: 1px solid var(--xett); border-radius: 10px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); overflow-y: auto; max-height: 90vh; }
+  .modal-card h2 { margin-top: 0; font-size: 18px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .detail-section { margin-top: 14px; border-top: 1px solid var(--xett-acig); padding-top: 10px; }
+  .detail-section h3 { font-size: 14px; margin: 0 0 8px; color: var(--etiket); text-transform: uppercase; letter-spacing: .05em; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .detail-item { display: flex; flex-direction: column; gap: 4px; }
+  .detail-item .lbl { font-size: 11px; color: var(--zeif); }
+  .detail-item .val { font-weight: 600; }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .sub-table th, .sub-table td { padding: 6px 8px; border-bottom: 1px solid var(--xett-acig); text-align: left; font-size: 13px; }
+  .sub-table th { background: #f4f2ed; font-weight: 600; color: #55534e; }
+  @media (max-width: 720px) {
+    .shifts-toolbar { flex-direction: column; align-items: stretch; }
+    .modal-card { margin: 16px; width: auto; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir shifts-toolbar">
+  <h1>Növbə monitorinqi</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="shifts-stats" class="shifts-stats">
+  <div class="shifts-stat-card total">
+    <div class="big" id="stat-total">–</div>
+    <div class="lbl">Ümumi növbə</div>
+  </div>
+  <div class="shifts-stat-card active">
+    <div class="big" id="stat-active">–</div>
+    <div class="lbl">Açıq növbələr</div>
+  </div>
+  <div class="shifts-stat-card pending">
+    <div class="big" id="stat-pending">–</div>
+    <div class="lbl">Təhvildə / Qəbuldə</div>
+  </div>
+</div>
+
+<div class="card shifts-filter">
+  <div class="setir">
+    <select class="sel" id="sel-brigade">
+      <option value="">Briqada: hamısı</option>
+      <option value="A">A</option>
+      <option value="B">B</option>
+      <option value="C">C</option>
+      <option value="D">D</option>
+      <option value="E">E</option>
+      <option value="gunduz">Gündüz</option>
+    </select>
+    <select class="sel" id="sel-status">
+      <option value="">Status: hamısı</option>
+      <option value="qebulda">Qəbuldə</option>
+      <option value="aciq">Açıq</option>
+      <option value="tehvilde">Təhvildə</option>
+      <option value="bagli">Bağlı</option>
+    </select>
+    <label class="sel" for="inp-date-from">Başlanğıc tarixi</label>
+    <input class="inp" id="inp-date-from" type="date">
+    <label class="sel" for="inp-date-to">Bitmə tarixi</label>
+    <input class="inp" id="inp-date-to" type="date">
+    <button class="btn" id="btn-temizle">Sıfırla</button>
+  </div>
+</div>
+
+<div class="cedvel-qutu">
+  <table class="t" id="shifts-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Briqada</th>
+        <th>Başlama</th>
+        <th>Bitmə</th>
+        <th>Status</th>
+        <th>Növbə rəisi</th>
+        <th>Amallar</th>
+      </tr>
+    </thead>
+    <tbody id="shifts-table-body"></tbody>
+  </table>
+</div>
+
+<div id="shifts-pagination" class="setir" style="justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--zeif);">
+  <span id="shifts-pagination-info">–</span>
+  <div style="display:flex;gap:6px;">
+    <button class="btn s" id="btn-prev" disabled>Əvvəlki</button>
+    <button class="btn s" id="btn-next" disabled>Növbəti</button>
+  </div>
+</div>
+
+<!-- Modal: Növbə detalı -->
+<div class="modal" id="modal-detail">
+  <div class="modal-card">
+    <h2 id="detail-title">Növbə detalı</h2>
+    <div id="detail-content"></div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="btn-detail-close">Bağla</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/shift_monitor.js') }}" defer></script>
+{% endblock %}

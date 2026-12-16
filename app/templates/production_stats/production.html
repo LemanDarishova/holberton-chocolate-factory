@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{#- BAS_MUH · İstehsalat analitikası (/monitor/production).
+    Məlumatı /api/production/stats endpointindən yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}İstehsalat statistikası · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .production-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .production-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .production-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .production-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .production-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .production-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .production-filter .sel, .production-filter .inp { min-width: 150px; }
+  .chart-placeholder { background: #f4f2ed; border: 1px solid var(--xett); border-radius: 10px; padding: 20px; text-align: center; color: var(--zeif); font-size: 13px; margin-bottom: 16px; }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .sub-table th, .sub-table td { padding: 6px 8px; border-bottom: 1px solid var(--xett-acig); text-align: left; font-size: 13px; }
+  .sub-table th { background: #f4f2ed; font-weight: 600; color: #55534e; }
+  .sub-table td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) {
+    .production-toolbar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir production-toolbar">
+  <h1>İstehsalat statistikası</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="production-stats" class="production-stats">
+  <div class="production-stat-card total">
+    <div class="big" id="stat-total-kg">–</div>
+    <div class="lbl">Ümumi istehsal (kq)</div>
+  </div>
+  <div class="production-stat-card">
+    <div class="big" id="stat-tund">–</div>
+    <div class="lbl">Tünd şokolad (kq)</div>
+  </div>
+  <div class="production-stat-card">
+    <div class="big" id="stat-sudlu">–</div>
+    <div class="lbl">Südlü şokolad (kq)</div>
+  </div>
+  <div class="production-stat-card">
+    <div class="big" id="stat-ag">–</div>
+    <div class="lbl">Ağ şokolad (kq)</div>
+  </div>
+  <div class="production-stat-card">
+    <div class="big" id="stat-shift-count">–</div>
+    <div class="lbl">Növbə sayı</div>
+  </div>
+</div>
+
+<div class="card production-filter">
+  <div class="setir">
+    <select class="sel" id="sel-period">
+      <option value="daily">Gündəlik</option>
+      <option value="weekly">Həftəlik</option>
+      <option value="monthly">Aylıq</option>
+    </select>
+    <select class="sel" id="sel-brigade">
+      <option value="">Briqada: hamısı</option>
+      <option value="A">A</option>
+      <option value="B">B</option>
+      <option value="C">C</option>
+      <option value="D">D</option>
+      <option value="E">E</option>
+      <option value="gunduz">Gündüz</option>
+    </select>
+    <label class="sel" for="inp-date-from">Başlanğıc tarixi</label>
+    <input class="inp" id="inp-date-from" type="date">
+    <label class="sel" for="inp-date-to">Bitmə tarixi</label>
+    <input class="inp" id="inp-date-to" type="date">
+    <button class="btn" id="btn-yukle">Yüklə</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="setir" style="margin-bottom: 10px;">
+    <h2>Günlük / həftəlik / aylıq trend</h2>
+  </div>
+  <div class="chart-placeholder" id="production-chart">
+    Qrafik buradadır: seri verilənləri cədvələ görə göstərilir.
+  </div>
+</div>
+
+<div class="card">
+  <div class="setir" style="margin-bottom: 10px;">
+    <h2>Briqada üzrə müqayisə</h2>
+  </div>
+  <div class="cedvel-qutu">
+    <table class="t sub-table" id="brigade-table">
+      <thead>
+        <tr>
+          <th>Briqada</th>
+          <th>Növbə sayı</th>
+          <th class="n">Tünd (kq)</th>
+          <th class="n">Südlü (kq)</th>
+          <th class="n">Ağ (kq)</th>
+          <th class="n">Ümumi (kq)</th>
+        </tr>
+      </thead>
+      <tbody id="brigade-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/production_stats.js') }}" defer></script>
+{% endblock %}

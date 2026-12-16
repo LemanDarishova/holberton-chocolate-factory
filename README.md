@@ -1026,3 +1026,102 @@ Hər bəndə mənbə identifikatoru (C — çeklist, N — nasazlıq, J — iş 
 ## 10.5 Xəbərdarlıq Hədlərinin Qrup Təsdiqi
 
 `config/alerts.json` faylındaki xəbərdarlıq hədləri (`repeating_fault`, `low_stock`, `overdue_handover`) qrup tərəfindən təsdiqlənib və `"_status": "approved"` olaraq işarələnmişdir. F2 qayda əsaslı xəbərdarlıq modulu bu təsdiqlənmiş hədlərlə işləyir.
+
+## 11. Admin — İstifadəçi idarəetməsi (`/admin/istifadeciler`)
+
+Sistem administratoru (`ADMIN` rolu) üçün veb interfeysdən istifadəçi idarəetməsi panelidir. Bazada fiziki silmə yoxdur; hesab `active = 0` edilərək deaktivlaşdırılır.
+
+### 11.1 Giriş icazəsi
+
+Yalnız `ADMIN` roluna `/admin/istifadeciler` səhifəsinə və `/api/users/*` API-lərinə giriş verilir. `BAS_MUH` roluna menyuda bənd görünə bilər, amca API-sə `403` qaytarılır (səlahiyyət matrisində `istifadeciler: O`).
+
+### 11.2 Funksiyalar
+
+- Bütün istifadəçilərin siyahısı, axtarış (`login`/`ad`), filtr (`vezifə`, `briqada`, `aktivlik`), səhifələşmə.
+- Aktiv və deaktiv istifadəçi statistiquesi (kartlarda).
+- Yeni istifadəçi yaratmaq (ad, istifadəçi adı, parol, vəzifə, briqada, aktivlik).
+- İstifadəçi məlumatlarını redaktə etmək (`login` yaradıldıqdan sonra dəyişdirilə bilməz).
+- Vəzifə və briqada təyin etmək (mövcud `vezifeler` cədvəli və CHECK siyahısı ilə yoxlanılır).
+- Parol sıfırlamaq (server tərəsinə `werkzeug.security.generate_password_hash` ilə hash saxlanır; parol gücü yoxlanılır: minimum 8 simvol, hərfə və rəqəm ehtiva etsin).
+- Hesabı deaktiv etmək (`active = 0`).
+- Deaktiv hesabı yenidən aktivləşdirmək.
+
+### 11.3 Təhlükəsidir
+
+- İstifadəçi adı təkrarlanmaya bloklanır (`409 Conflict`).
+- Administrator öz hesabını deaktiv edə bilməz və öz `ADMIN` rolunu dəyişə bilməz.
+- Son aktiv administratoru atomik tranzaksiya daxilində qorunur (deaktiv edilməsi bloke olunur).
+- Aktiv növbə və ya icradakı texniki işi olan istifadəçinin deaktiv və vəzifə/briqada dəyişikliyinin bloklanması (`409 Conflict`, Azərbaycan dilində mesaj).
+- Bütün yazma əməliyyatlarında CSRF qoruması (`X-CSRF-Token`).
+- Deaktiv edilmiş hesab növbəti giriş sorğusunda platformaya daxil ola bilməz (Flask-Login `load_user` artıq `None` qaytarır).
+- Tarixi növbələr, çeklistlər, nasazlıqlar və anbar əməliyyatları (`user_id` FK əlaqələri) qorunur.
+
+### 11.4 API endpointləri
+
+| Endpoint | Metod | Təsvir |
+|---|---|---|
+| `/api/users` | GET | İstifadəçi siyahısı (axtarış, filtr, səhifələşmə) |
+| `/api/users/options` | GET | Vəzifə və briqada seçimləri |
+| `/api/users/{id}` | GET | İstifadəçi detalları |
+| `/api/users` | POST | Yeni istifadəçi yaratmaq |
+| `/api/users/{id}` | PATCH | Məlumatları redaktə etmək |
+| `/api/users/{id}/reset-password` | POST | Parol sıfırlamaq |
+| `/api/users/{id}/deactivate` | POST | Hesabı deaktiv etmək |
+| `/api/users/{id}/activate` | POST | Hesabı aktivləşdirmək |
+| `/openapi/users.yaml` | GET | OpenAPI sənədi |
+
+Swagger UI-də `Users (Admin)` definitionı ilə yoxlana bilər.
+
+## 12. BAS_MUH — İdarəetmə Mərkəzi: Monitorinq və Analitika (`/monitor/*`)
+
+Baş mühəndis (`BAS_MUH` rolu) üçün genişləndirilmiş idarəetmə mərkəzidir. Bütün funksiyalar read-only-dir; Mövcud DB cədvəllərindən istifadə edilir, yeni cədvəl və migration tələb olunmur. İstifadəçi idarəsi (yaratma, deaktivasiya, parol sıfırlama) yalnız `ADMIN` rolu qalıb, `BAS_MUH`-a verilmir.
+
+### 12.1 Giriş icazəsi
+
+Yalnız `BAS_MUH` rolu `/monitor/*` səhifələrinə və `/api/directory/*`, `/api/shifts/all`, `/api/shifts/<id>`, `/api/checklist/*`, `/api/production/stats`, `/api/faults/analytics`, `/api/stock/analytics`, `/api/alerts/center` API-lərinə girişə malikdir.
+
+### 12.2 Səhifələr
+
+| Səhifə | URL | Təsvir |
+|---|---|---|
+| İdare paneli | `/idare` | Mövcud F4 dashboard (aktiv növbə, açıq nasazlıqlar, zonalar üzrə dayanma, anbar, xəbərdarlıqlar) |
+| İşçi heyəti | `/monitor/staff` | Bütün işçilərin siyahısı, axtarış, filtr, səhifələşmə, işçi detalı |
+| Növbə monitorinqi | `/monitor/shifts` | Bütün briqadaların növbələri, detallar, təhvil, istehsal, dayanma |
+| Çeklist monitorinqi | `/monitor/checklist` | Bütün postların çeklist cavabları, mənfi cavablar, tədbirlər |
+| İstehsalat statistikası | `/monitor/production` | Günlük, həftəlik, aylıq istehsal, briqada üzrə müqayisə |
+| Nasazlıq analitiqası | `/monitor/faults` | Qurğular üzrə nasazlıq sayı, kritiklik, təkrarlanma, MTTR |
+| Anbar analitika | `/monitor/stock` | Minimumdan aşağı hissələr, ən çox istifadə olunan, mexaric tarixi |
+| Xəbərdarlıq mərkəzi | `/monitor/alerts` | F2 qaydalarından xəbərdarlıqlar (təkrarlanan nasazlıq, aşağı qalığ, gecikən təhvil) |
+
+### 12.3 API endpointləri
+
+| Endpoint | Metod | Təsvir |
+|---|---|---|
+| `/api/directory` | GET | İşçi heyəti siyahısı (axtarış, filtr, səhifələşmə) |
+| `/api/directory/options` | GET | Vəzifə və brigada seçimləri |
+| `/api/directory/{id}` | GET | İşçi detalları və shift tarixi |
+| `/api/shifts/all` | GET | Bütün növbələrin siyahısı (brigade, status, tarix filtrləmə) |
+| `/api/shifts/{id}` | GET | Növbə detalları (təhvil, istehsal, dayanma, çeklist, nasazlıq) |
+| `/api/checklist/all` | GET | Bütün çeklist cavabları (post, shifts, tarix, mənfi filtrləmə) |
+| `/api/checklist/post/{id}` | GET | Konkret postun çeklist cavabları |
+| `/api/production/stats` | GET | Günlük/haftalık/aylıq istehsalat, briqada üzrə müqayisə |
+| `/api/faults/analytics` | GET | Qurğular üzrə nasazlıq sayı, kritiklik, təkrarlanma, MTTR, zonalar üzrə dayanma |
+| `/api/stock/analytics` | GET | Minimumdan aşağı hissələr, ən çox istifadə olunan, mexaric tarixi |
+| `/api/alerts/center` | GET | Mərkəzləşdirilmiş xəbərdarlıqlar (F2 qaydalarından) |
+| `/openapi/{modul}.yaml` | GET | Hər bir modul üçün OpenAPI sənədi |
+
+### 12.3 Hesablama qaydaları
+
+- **MTTR** (Orta təmir müddəti): Yalnız bağlanmış (`status='baglandi'`) və `dayanma_deq` dolu olan nasazlıqların orta dayanma müddəti.
+- **MTBF**: Bu mərhələdə göstərmir (kifayət qədər tarixi məlumat yoxdursa).
+- **Növbə təqvimi**: `shifts.baslama` və `shifts.bitme` cədvəllərindən istifadə edilir.
+- **İstehsalat**: `handover_production` cədvəli (`mehsul`, `miqdar_kq`)ən istifadə edilir. Faktiki olmayan günlər sıfır kimi göstərilmir (yalğun var olan məlumatlar göstərilir).
+- **Dayanma**: `handover_stops` cədvəlindən (`sebeb`, `baslama`, `bitme`) və `faults.daynanma_deq`dən istifadə edilir. İki dəfə toplanma qarşısına alınır.
+
+### 12.4 Təhlükəsidir
+
+- Bütün endpointlər read-only-dir; heç bir yazma əməliyyatı yoxdur.
+- CSRF tələb olunmur (yalğun GET metodları).
+- `BAS_MUH` roluna yazma səlahiyyəti yoxdur.
+- Swagger UI-də hər bir modul üçün ayrı definition var.
+

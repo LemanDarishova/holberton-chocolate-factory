@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{#- BAS_MUH · İşçi heyəti monitorinqi (/monitor/staff).
+    Məlumatı /api/directory endpointindən app/static/js/users_directory.js yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}İşçi heyəti · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .staff-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .staff-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .staff-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .staff-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .staff-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .staff-stat-card.total { border-top: 3px solid var(--esas); }
+  .staff-stat-card.active { border-top: 3px solid var(--yasil-fon); }
+  .staff-stat-card.inactive { border-top: 3px solid var(--narinci-fon); }
+  .staff-search { max-width: 320px; }
+  .staff-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .staff-filter .sel, .staff-filter .inp { min-width: 150px; }
+  .user-row-active { color: var(--yasil-metn); font-weight: 600; }
+  .user-row-inactive { color: var(--zeif); }
+  .modal { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(29,29,27,0.35); }
+  .modal.open { display: flex; align-items: center; justify-content: center; }
+  .modal-card { width: 100%; max-width: 520px; background: var(--kart); border: 1px solid var(--xett); border-radius: 10px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+  .modal-card h2 { margin-top: 0; font-size: 18px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .sub-list { margin-top: 10px; border-top: 1px solid var(--xett-acig); padding-top: 10px; }
+  .sub-item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--xett-acig); font-size: 13px; }
+  .sub-item:last-child { border-bottom: none; }
+  @media (max-width: 720px) {
+    .staff-toolbar { flex-direction: column; align-items: stretch; }
+    .staff-search { max-width: 100%; }
+    .modal-card { margin: 16px; width: auto; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir staff-toolbar">
+  <h1>İşçi heyəti</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="staff-stats" class="staff-stats">
+  <div class="staff-stat-card total">
+    <div class="big" id="stat-total">–</div>
+    <div class="lbl">Ümumi işçi</div>
+  </div>
+  <div class="staff-stat-card active">
+    <div class="big" id="stat-active">–</div>
+    <div class="lbl">Aktiv</div>
+  </div>
+  <div class="staff-stat-card inactive">
+    <div class="big" id="stat-inactive">–</div>
+    <div class="lbl">Deaktiv</div>
+  </div>
+</div>
+
+<div class="card staff-filter">
+  <div class="setir">
+    <input class="inp staff-search" id="inp-q" type="search" placeholder="İstifadəçi adı və ya adla axtar">
+    <select class="sel" id="sel-role">
+      <option value="">Vəzifə: hamısı</option>
+    </select>
+    <select class="sel" id="sel-brigade">
+      <option value="">Briqada: hamısı</option>
+    </select>
+    <select class="sel" id="sel-active">
+      <option value="">Aktivlik: hamısı</option>
+      <option value="1">Aktiv</option>
+      <option value="0">Deaktiv</option>
+    </select>
+    <button class="btn" id="btn-temizle">Sıfırla</button>
+  </div>
+</div>
+
+<div class="cedvel-qutu">
+  <table class="t" id="staff-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>İstifadəçi adı</th>
+        <th>Ad</th>
+        <th>Vəzifə</th>
+        <th>Briqada</th>
+        <th>Status</th>
+        <th>Amallar</th>
+      </tr>
+    </thead>
+    <tbody id="staff-table-body"></tbody>
+  </table>
+</div>
+
+<div id="staff-pagination" class="setir" style="justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--zeif);">
+  <span id="staff-pagination-info">–</span>
+  <div style="display:flex;gap:6px;">
+    <button class="btn s" id="btn-prev" disabled>Əvvəlki</button>
+    <button class="btn s" id="btn-next" disabled>Növbəti</button>
+  </div>
+</div>
+
+<!-- Modal: İstifadəçi detalı -->
+<div class="modal" id="modal-detail">
+  <div class="modal-card">
+    <h2>İstifadəçi detalları</h2>
+    <div id="detail-content"></div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="btn-detail-close">Bağla</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/users_directory.js') }}" defer></script>
+{% endblock %}

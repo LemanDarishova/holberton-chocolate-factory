@@ -1,0 +1,286 @@
+openapi: 3.0.3
+info:
+  title: Chocolate Factory Directory API
+  version: 1.0.0
+  description: |
+    BAS_MUH işçi heyəti monitorinqi API-si. Bütün cavablar E1 ilə eyni
+    `{success, message, data}` formatındadır. Yalnız oxuma (read-only) endpointləri.
+servers:
+  - url: /
+tags:
+  - name: Directory
+    description: İşçi heyəti — siyahı, axtarış, filtr, səhifələşmə.
+security:
+  - cookieAuth: []
+paths:
+  /api/directory:
+    get:
+      tags: [Directory]
+      operationId: listDirectory
+      summary: İşçi heyəti siyahısı
+      description: |
+        Axtarış (`login`/`ad`), filtr (`role`, `brigade`, `active`) və
+        səhifələşmə (`limit`, `offset`) dəstəklənir.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+          description: Axtarış sözü (login və ya ad).
+        - name: role
+          in: query
+          schema:
+            type: string
+          description: Vəzifə kodu, məsələn `OPER`.
+        - name: brigade
+          in: query
+          schema:
+            type: string
+          description: Briqada, məsələn `A`.
+        - name: active
+          in: query
+          schema:
+            type: string
+            enum: ["0", "1"]
+          description: Aktivlik filteri: 1 = aktiv, 0 = deaktiv.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Siyahı qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DirectoryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/directory/options:
+    get:
+      tags: [Directory]
+      operationId: getDirectoryOptions
+      summary: Vəzifə və brigada seçimləri
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Seçimlər qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          roles:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/RoleOption'
+                          brigades:
+                            type: array
+                            items:
+                              type: string
+
+  /api/directory/{user_id}:
+    get:
+      tags: [Directory]
+      operationId: getDirectoryUser
+      summary: İşçi detalları və shift tarixi
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: İstifadəçi detalları qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          user:
+                            $ref: '#/components/schemas/User'
+                          shifts:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/ShiftBrief'
+                          checks:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/CheckBrief'
+                          faults:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/FaultBrief'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Flask-Login sessiya cookie-si.
+
+  parameters:
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    RoleOption:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        login:
+          type: string
+        name:
+          type: string
+        role_code:
+          type: string
+        brigade:
+          type: string
+        active:
+          type: boolean
+    DirectoryList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+    ShiftBrief:
+      type: object
+      properties:
+        id:
+          type: integer
+        briqada:
+          type: string
+        baslama:
+          type: string
+        bitme:
+          type: string
+        status:
+          type: string
+    CheckBrief:
+      type: object
+      properties:
+        id:
+          type: integer
+        post_kodu:
+          type: string
+        bend:
+          type: string
+        cavab:
+          type: string
+        vaxt:
+          type: string
+    FaultBrief:
+      type: object
+      properties:
+        id:
+          type: integer
+        qurgu_tag:
+          type: string
+        nov_kodu:
+          type: string
+        status:
+          type: string
+        acilma:
+          type: string
+    SuccessEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+
+  responses:
+    Unauthorized:
+      description: Autentifikasiya tələb olunur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Bu əməliyyat üçün səlahiyyət yoxdur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Obyekt tapılmadı.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              nullable: true

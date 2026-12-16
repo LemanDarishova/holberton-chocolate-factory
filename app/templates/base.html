@@ -19,17 +19,56 @@
   {% block header %}
   {% if current_user and current_user.is_authenticated %}
   <header class="hd">
-    <a class="hd-ad" href="{{ menyu[0].url if menyu else '/' }}" aria-label="Şokolad zavodu: ana səhifə">
+    <a class="hd-ad" href="{{ menyu[0].bendler[0].url if menyu and menyu[0].bendler else '/' }}" aria-label="Şokolad zavodu: ana səhifə">
       <span class="logo" aria-hidden="true">ŞZ</span>
       <span class="hd-ad-metn">Şokolad zavodu</span>
     </a>
 
     <nav class="hd-menyu" aria-label="Əsas menyu">
-      {% for b in menyu %}
-        {% set secilib = request.path == b.url or (b.prefiks != '/' and request.path.startswith(b.prefiks)) %}
-        <a href="{{ b.url }}"{% if secilib %} class="on" aria-current="page"{% endif %}>{{ b.ad }}</a>
+      {% for qrup in menyu %}
+        {% if qrup.bendler|length > 1 %}
+        <button class="hd-menyu-dropdown" data-qrup="{{ qrup.grup }}" type="button" aria-haspopup="true" aria-expanded="false">
+          <span>{{ qrup.grup }}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <div class="hd-menyu-dropdown-content" id="dropdown-{{ qrup.grup|replace(' ', '-')|lower }}">
+          {% for b in qrup.bendler %}
+            {% set secilib = request.path == b.url or (b.prefiks != '/' and request.path.startswith(b.prefiks)) %}
+            <a href="{{ b.url }}"{% if secilib %} class="on" aria-current="page"{% endif %}>{{ b.ad }}</a>
+          {% endfor %}
+        </div>
+        {% else %}
+        {% for b in qrup.bendler %}
+          {% set secilib = request.path == b.url or (b.prefiks != '/' and request.path.startswith(b.prefiks)) %}
+          <a href="{{ b.url }}"{% if secilib %} class="on" aria-current="page"{% endif %}>{{ b.ad }}</a>
+        {% endfor %}
+        {% endif %}
       {% endfor %}
     </nav>
+
+    <div class="hd-menyu-mobile" aria-hidden="true">
+      <nav class="hd-menyu" aria-label="Mobil menyu">
+        {% for qrup in menyu %}
+          {% if qrup.bendler|length > 1 %}
+          <button class="hd-menyu-dropdown" data-qrup="{{ qrup.grup }}" type="button" aria-haspopup="true" aria-expanded="false">
+            <span>{{ qrup.grup }}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="hd-menyu-dropdown-content">
+            {% for b in qrup.bendler %}
+              {% set secilib = request.path == b.url or (b.prefiks != '/' and request.path.startswith(b.prefiks)) %}
+              <a href="{{ b.url }}"{% if secilib %} class="on" aria-current="page"{% endif %}>{{ b.ad }}</a>
+            {% endfor %}
+          </div>
+          {% else %}
+          {% for b in qrup.bendler %}
+            {% set secilib = request.path == b.url or (b.prefiks != '/' and request.path.startswith(b.prefiks)) %}
+            <a href="{{ b.url }}"{% if secilib %} class="on" aria-current="page"{% endif %}>{{ b.ad }}</a>
+          {% endfor %}
+          {% endif %}
+        {% endfor %}
+      </nav>
+    </div>
 
     <div class="hd-sag">
       {% if aktiv_novbe %}
@@ -53,6 +92,10 @@
         <button class="hd-cixis" type="submit">Çıxış</button>
       </form>
     </div>
+
+    <button class="hd-menu-toggle" aria-label="Menyu" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+    </button>
   </header>
   {% endif %}
   {% endblock %}

@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: Chocolate Factory Fault Analytics API
+  version: 1.0.0
+  description: |
+    BAS_MUH nasazlıq və qurğu analitika API-si. Bütün cavablar E1 ilə eyni
+    `{success, message, data}` formatındadır. Yalnız oxuma endpointləri.
+servers:
+  - url: /
+tags:
+  - name: FaultAnalytics
+    description: Nasazlıq analitika — qurğa üzrə sayı, status, kritiklik, təkrarlanma, MTTR.
+security:
+  - cookieAuth: []
+paths:
+  /api/faults/analytics:
+    get:
+      tags: [FaultAnalytics]
+      operationId: faultAnalytics
+      summary: Nasazlıq və qurğu analitika
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: zone_code
+          in: query
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          schema:
+            type: string
+        - name: date_to
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Analitika qaytarıldı.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FaultAnalytics'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+
+  schemas:
+    FaultAnalytics:
+      type: object
+      properties:
+        total_faults:
+          type: integer
+        by_equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipmentStat'
+        by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusStat'
+        by_criticality:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriticalityStat'
+        repeating_equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepeatingStat'
+        by_technician:
+          type: array
+          items:
+            $ref: '#/components/schemas/TechnicianStat'
+        zone_downtime:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZoneStat'
+        mttr:
+          $ref: '#/components/schemas/Mttr'
+    EquipmentStat:
+      type: object
+      properties:
+        equipment_tag:
+          type: string
+        equipment_name:
+          type: string
+        zone_code:
+          type: string
+        kritiklik:
+          type: string
+        fault_count:
+          type: integer
+        total_downtime_min:
+          type: integer
+    StatusStat:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+    CriticalityStat:
+      type: object
+      properties:
+        kritiklik:
+          type: string
+        count:
+          type: integer
+    RepeatingStat:
+      type: object
+      properties:
+        equipment_tag:
+          type: string
+        equipment_name:
+          type: string
+        fault_count:
+          type: integer
+    TechnicianStat:
+      type: object
+      properties:
+        tech_id:
+          type: integer
+        tech_login:
+          type: string
+        tech_name:
+          type: string
+        closed_count:
+          type: integer
+    ZoneStat:
+      type: object
+      properties:
+        zone_code:
+          type: string
+        zone_name:
+          type: string
+        open_fault_count:
+          type: integer
+        total_downtime_min:
+          type: integer
+    Mttr:
+      type: object
+      properties:
+        closed_count:
+          type: integer
+        mttr_minutes:
+          type: number
+    SuccessEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+
+  responses:
+    Unauthorized:
+      description: Autentifikasiya tələb olunur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Bu əməliyyat üçün səlahiyyət yoxdur.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string

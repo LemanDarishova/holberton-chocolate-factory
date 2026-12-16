@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{#- BAS_MUH · Çeklist monitorinqi (/monitor/checklist).
+    Məlumatı /api/checklist/all endpointindən yükləyir.
+    Dizayn main.css-dəki kakao/qəhvə palitrasına uyğundur. -#}
+{% block title %}Çeklist monitorinqi · {{ super() }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<style>
+  .checklist-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .checklist-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .checklist-stat-card { flex: 1 1 140px; min-width: 130px; padding: 14px; border-radius: 10px; background: var(--kart); border: 1px solid var(--xett); }
+  .checklist-stat-card .big { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .checklist-stat-card .lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--etiket); margin-top: 4px; }
+  .checklist-stat-card.total { border-top: 3px solid var(--esas); }
+  .checklist-stat-card.negative { border-top: 3px solid var(--qirmizi); }
+  .checklist-stat-card.complete { border-top: 3px solid var(--yasil-fon); }
+  .checklist-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .checklist-filter .sel, .checklist-filter .inp { min-width: 150px; }
+  .chip-negative { background: var(--qirmizi); color: #fff; }
+  .chip-positive { background: var(--yasil-fon); color: var(--yasil-metn); }
+  .modal { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(29,29,27,0.35); }
+  .modal.open { display: flex; align-items: center; justify-content: center; }
+  .modal-card { width: 100%; max-width: 640px; background: var(--kart); border: 1px solid var(--xett); border-radius: 10px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); overflow-y: auto; max-height: 90vh; }
+  .modal-card h2 { margin-top: 0; font-size: 18px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .sub-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .sub-table th, .sub-table td { padding: 6px 8px; border-bottom: 1px solid var(--xett-acig); text-align: left; font-size: 13px; }
+  .sub-table th { background: #f4f2ed; font-weight: 600; color: #55534e; }
+  @media (max-width: 720px) {
+    .checklist-toolbar { flex-direction: column; align-items: stretch; }
+    .modal-card { margin: 16px; width: auto; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="setir checklist-toolbar">
+  <h1>Çeklist monitorinqi</h1>
+</div>
+
+<div class="bildirisler">
+  {% include "_bildirisler.html" %}
+</div>
+
+<div id="checklist-stats" class="checklist-stats">
+  <div class="checklist-stat-card total">
+    <div class="big" id="stat-total">–</div>
+    <div class="lbl">Ümumi cavab</div>
+  </div>
+  <div class="checklist-stat-card negative">
+    <div class="big" id="stat-negative">–</div>
+    <div class="lbl">Mənfi cavab</div>
+  </div>
+  <div class="checklist-stat-card complete">
+    <div class="big" id="stat-complete">–</div>
+    <div class="lbl">Tamamlanmış</div>
+  </div>
+</div>
+
+<div class="card checklist-filter">
+  <div class="setir">
+    <input class="inp" id="inp-post" type="search" placeholder="Post kodu ilə axtar">
+    <input class="inp" id="inp-shift" type="number" placeholder="Növbə ID">
+    <label class="sel" for="inp-date-from">Başlanğıc tarixi</label>
+    <input class="inp" id="inp-date-from" type="date">
+    <label class="sel" for="inp-date-to">Bitmə tarixi</label>
+    <input class="inp" id="inp-date-to" type="date">
+    <select class="sel" id="sel-negative-only">
+      <option value="">Bütün cavablar</option>
+      <option value="true">Yalnız mənfi cavablar</option>
+    </select>
+    <button class="btn" id="btn-temizle">Sıfırla</button>
+  </div>
+</div>
+
+<div class="cedvel-qutu">
+  <table class="t" id="checklist-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Post</th>
+        <th>Bənd</th>
+        <th>Cavab</th>
+        <th>Operator</th>
+        <th>Vaxt</th>
+        <th>Tədbir</th>
+        <th>Amallar</th>
+      </tr>
+    </thead>
+    <tbody id="checklist-table-body"></tbody>
+  </table>
+</div>
+
+<div id="checklist-pagination" class="setir" style="justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--zeif);">
+  <span id="checklist-pagination-info">–</span>
+  <div style="display:flex;gap:6px;">
+    <button class="btn s" id="btn-prev" disabled>Əvvəlki</button>
+    <button class="btn s" id="btn-next" disabled>Növbəti</button>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/ortaq.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/checklist_monitor.js') }}" defer></script>
+{% endblock %}

@@ -142,6 +142,46 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(idare_bp)
 
+    # Admin: istifadəçi idarəetmə paneli (/admin/istifadeciler, /api/users/*)
+    from .users import bp as users_bp
+
+    app.register_blueprint(users_bp)
+
+    # BAS_MUH: işçi heyəti monitorinqi (/api/directory/*)
+    from .directory import bp as directory_bp
+
+    app.register_blueprint(directory_bp)
+
+    # BAS_MUH: növbə monitorinqi (/api/shifts/all, /api/shifts/<id>)
+    from .shift_monitor import bp as shift_monitor_bp
+
+    app.register_blueprint(shift_monitor_bp)
+
+    # BAS_MUH: çeklist monitorinqi (/api/checklist/all, /api/checklist/post/<id>)
+    from .checklist_monitor import bp as checklist_monitor_bp
+
+    app.register_blueprint(checklist_monitor_bp)
+
+    # BAS_MUH: istehsalat analitiqası (/api/production/stats)
+    from .production_stats import bp as production_stats_bp
+
+    app.register_blueprint(production_stats_bp)
+
+    # BAS_MUH: nasazlıq və qurğu analitiqası (/api/faults/analytics)
+    from .fault_analytics import bp as fault_analytics_bp
+
+    app.register_blueprint(fault_analytics_bp)
+
+    # BAS_MUH: anbar analitiqası (/api/stock/analytics)
+    from .stock_analytics import bp as stock_analytics_bp
+
+    app.register_blueprint(stock_analytics_bp)
+
+    # BAS_MUH: xəbərdarlıq mərkəzi (/api/alerts/center)
+    from .alert_center import bp as alert_center_bp
+
+    app.register_blueprint(alert_center_bp)
+
     # D4: giriş və çıxış
     from .auth import bp as auth_bp
 
